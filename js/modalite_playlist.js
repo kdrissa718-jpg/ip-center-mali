@@ -130,7 +130,7 @@
 
         const formationVideo = safeUrl(formation.youtube_url || formation.video_url);
         if (formationVideo && (!disabled || options.showClosedContent)) {
-            rows.push(`<li class="playlist-item playlist-video"><span class="playlist-kind">Vidéo de la formation</span><a href="${escape(formationVideo)}" target="_blank" rel="noopener noreferrer">${escape(formation.youtube_url ? "Voir la vidéo YouTube" : "Lire la vidéo")}</a></li>`);
+            rows.push(`<li class="playlist-item playlist-video"><span class="playlist-kind">Vidéo de la formation</span><a href="${escape(formationVideo)}" target="_blank" rel="noopener noreferrer">${escape(formation.youtube_url ? "Vidéo" : "Lire la vidéo")}</a></li>`);
         }
 
         courses.forEach((course) => {

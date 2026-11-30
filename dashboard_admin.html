@@ -68,6 +68,71 @@
             overflow-wrap: anywhere;
         }
 
+        .student-course-access-selector {
+            display: grid;
+            max-width: 520px;
+            gap: 8px;
+            margin: 18px 0;
+        }
+
+        .student-course-access-selector label {
+            font-weight: 700;
+        }
+
+        .student-course-access-selector select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        .student-course-access-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .student-course-access-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 14px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            background: #fff;
+        }
+
+        .student-course-access-item.is-blocked {
+            border-color: #fecaca;
+            background: #fffafa;
+        }
+
+        .student-course-access-item strong,
+        .student-course-access-item small {
+            display: block;
+        }
+
+        .student-course-access-item small {
+            margin-top: 4px;
+            color: #64748b;
+        }
+
+        .student-course-access-toggle {
+            flex: 0 0 auto;
+        }
+
+        @media (max-width: 640px) {
+            .student-course-access-item {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .student-course-access-toggle {
+                width: 100%;
+            }
+        }
+
         .danger {
             color: #b91c1c;
         }
@@ -251,6 +316,33 @@
                 L’invitation et la gestion des comptes Auth nécessitent le déploiement
                 de la fonction Edge admin-users.
             </p>
+
+            <article class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2>Accès individuel aux cours</h2>
+                        <span>Bloque ou rétablis l’accès pour un étudiant précis.</span>
+                    </div>
+                </div>
+
+                <div class="student-course-access-selector">
+                    <label for="studentCourseAccessStudent">Étudiant</label>
+                    <select id="studentCourseAccessStudent">
+                        <option value="">Choisir un étudiant</option>
+                    </select>
+                </div>
+
+                <div class="student-course-access-list" id="studentCourseAccessList"
+                     aria-live="polite">
+                    <p class="upload-help">Choisis un étudiant pour gérer ses accès.</p>
+                </div>
+
+                <p class="upload-status" id="studentCourseAccessStatus"
+                   role="status" aria-live="polite"></p>
+                <p class="upload-help">
+                    Ce réglage est individuel. Les contrôles d’ouverture globale des cours restent inchangés.
+                </p>
+            </article>
         </section>
 
         <!-- COURS ET FORMATIONS -->
@@ -616,8 +708,7 @@
         <label for="modalStatus">Statut</label>
         <select id="modalStatus">
             <option value="Actif">Actif</option>
-            <option value="En attente">En attente</option>
-            <option value="Bloque">Bloqué</option>
+            <option value="Bloqué">Bloqué</option>
         </select>
 
         <button class="primary-btn" type="submit">Enregistrer</button>

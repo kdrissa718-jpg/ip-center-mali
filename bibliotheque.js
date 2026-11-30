@@ -125,9 +125,8 @@ function renderLibrary() {
     ).length);
 
     if (!filtered.length) {
-        container.innerHTML = `<div class="library-empty"><i class="fa-solid fa-book-open" aria-hidden="true"></i>${
-            libraryResources.length ? "Aucune ressource ne correspond à votre recherche." : "La bibliothèque est vide pour le moment."
-        }</div>`;
+        container.innerHTML = `<div class="library-empty"><i class="fa-solid fa-book-open" aria-hidden="true"></i>${libraryResources.length ? "Aucune ressource ne correspond à votre recherche." : "La bibliothèque est vide pour le moment."
+            }</div>`;
         return;
     }
 

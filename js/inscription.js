@@ -61,6 +61,26 @@ async function registerUser(formId, role, dashboard) {
 
             if (error) throw error;
 
+            if (role === "teacher") {
+                if (data.session) {
+                    try {
+                        const { error: signOutError } =
+                            await window.supabaseClient.auth.signOut();
+                        if (signOutError) {
+                            console.error("Déconnexion après inscription professeur impossible :", signOutError);
+                        }
+                    } catch (signOutError) {
+                        console.error("Déconnexion après inscription professeur impossible :", signOutError);
+                    }
+                }
+
+                alert(data.session
+                    ? "Compte créé. Votre demande d’accès professeur attend la validation de l’administrateur."
+                    : "Compte créé. Confirmez votre adresse e-mail, puis attendez la validation de l’administrateur pour accéder à l’espace professeur.");
+                window.location.href = "login.html?teacherApproval=pending";
+                return;
+            }
+
             // Ne jamais enregistrer le mot de passe dans le stockage local.
             if (data.session) {
                 alert("Compte créé avec succès.");

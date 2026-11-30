@@ -1,5 +1,16 @@
 
 document.addEventListener("DOMContentLoaded", () => {
+    const teacherApprovalNotice = document.getElementById("teacherApprovalNotice");
+    const showTeacherApprovalNotice = () => {
+        if (!teacherApprovalNotice) return;
+        teacherApprovalNotice.textContent =
+            "Votre demande d’accès professeur est en attente de validation par l’administrateur. Vous pourrez vous connecter à votre espace après son approbation.";
+        teacherApprovalNotice.hidden = false;
+    };
+
+    if (new URLSearchParams(window.location.search).get("teacherApproval") === "pending") {
+        showTeacherApprovalNotice();
+    }
 
     // ==========================================
     // RÉINITIALISATION DU MOT DE PASSE
@@ -113,7 +124,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const user = data.user;
             const { data: profile, error: profileError } = await client
                 .from("profiles")
-                .select("role, status")
+                .select("role, status, teacher_approved")
                 .eq("id", user.id)
                 .maybeSingle();
 
@@ -128,6 +139,19 @@ document.addEventListener("DOMContentLoaded", () => {
             const role = appRole === "admin" || profileRole === "admin"
                 ? "admin"
                 : profileRole || appRole;
+
+            if (role === "teacher" && profile?.teacher_approved !== true) {
+                try {
+                    const { error: signOutError } = await client.auth.signOut();
+                    if (signOutError) {
+                        console.error("Déconnexion du professeur en attente impossible :", signOutError);
+                    }
+                } catch (signOutError) {
+                    console.error("Déconnexion du professeur en attente impossible :", signOutError);
+                }
+                showTeacherApprovalNotice();
+                return;
+            }
 
             const dashboards = {
                 admin: "dashboard_admin.html",

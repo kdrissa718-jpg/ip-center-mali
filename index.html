@@ -41,6 +41,189 @@
     <link rel="stylesheet" href="css/index.css">
     <link rel="stylesheet" href="css/scroll-animations.css">
 
+    <style>
+        html {
+            scroll-padding-top: 90px;
+        }
+
+        #cours {
+            scroll-margin-top: 90px;
+        }
+
+        .section .cards {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            align-items: stretch;
+            gap: 18px;
+        }
+
+        .section .card {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            gap: 18px;
+            padding: 24px;
+            border: 1px solid #e8edf5;
+            border-radius: 18px;
+            background: linear-gradient(160deg, #fff, #fbfcff);
+            box-shadow: 0 12px 30px rgba(13, 35, 75, .06);
+            transition: transform .2s, border-color .2s, box-shadow .2s;
+        }
+
+        .section .card:hover {
+            transform: translateY(-5px);
+            border-color: #d5e0f0;
+            box-shadow: 0 20px 42px rgba(13, 35, 75, .12);
+        }
+
+        .section .card .icon {
+            display: grid;
+            flex: 0 0 58px;
+            place-items: center;
+            width: 58px;
+            height: 58px;
+            border-radius: 16px;
+        }
+
+        .section .card .icon-emoji {
+            display: grid;
+            place-items: center;
+            font-size: 25px;
+        }
+
+        .section .card-text {
+            min-width: 0;
+        }
+
+        .section .card-text h2 {
+            color: var(--home-ink);
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .section .card-text p {
+            color: var(--home-muted);
+            font-size: 14px;
+            line-height: 1.75;
+            overflow-wrap: anywhere;
+        }
+
+        .cours-container {
+            display: grid;
+            max-width: 1200px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            align-items: stretch;
+            gap: 22px;
+            margin: 0 auto;
+        }
+
+        .cours-card {
+            overflow: hidden;
+        }
+
+        .cours-card img {
+            width: 100%;
+            height: 220px;
+            max-width: none;
+            max-height: none;
+            padding: 14px;
+            background: linear-gradient(135deg, #eaf1fb, #f9fbfe);
+            object-fit: contain;
+        }
+
+        .cours-card:hover img {
+            transform: none;
+        }
+
+        @media (max-width: 1050px) {
+            .section .cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .cours-container {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        header nav a.active {
+            background: rgba(255, 255, 255, .1);
+            box-shadow: inset 0 -2px 0 var(--home-gold);
+        }
+
+        .section-heading .section-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 7px 12px;
+            border: 1px solid #e3eaf5;
+            border-radius: 999px;
+            background: #f5f8fd;
+        }
+
+        .section-heading .section-eyebrow::before {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--home-gold);
+            content: "";
+        }
+
+        .section-heading::after {
+            display: block;
+            width: 44px;
+            height: 3px;
+            margin: 21px auto 0;
+            border-radius: 3px;
+            background: var(--home-gold);
+            content: "";
+        }
+
+        a:focus-visible,
+        button:focus-visible {
+            outline: 3px solid var(--home-gold);
+            outline-offset: 4px;
+        }
+
+        @media (max-width: 700px) {
+            html {
+                scroll-padding-top: 72px;
+            }
+
+            #cours {
+                scroll-margin-top: 72px;
+            }
+
+            .section .cards {
+                grid-template-columns: 1fr;
+            }
+
+            .section .card {
+                flex-direction: row;
+                align-items: flex-start;
+                gap: 16px;
+                padding: 20px;
+            }
+
+            .section .card .icon {
+                flex-basis: 52px;
+                width: 52px;
+                height: 52px;
+            }
+
+            .section .card .icon-emoji {
+                font-size: 22px;
+            }
+
+            .cours-container {
+                grid-template-columns: 1fr;
+            }
+
+            .cours-card img {
+                height: 205px;
+            }
+        }
+    </style>
+
     <!-- Vérification Google Search Console -->
     <meta name="google-site-verification" content="D3sFD8GSCi9SB5Uic_Vf3CQM5GMksi5LXS2nmhe2hqg">
 </head>
@@ -60,7 +243,7 @@
 
         <button class="mobile-menu-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span><span></span></button>
         <nav aria-label="Navigation principale">
-            <a href="index.html">Accueil</a>
+            <a href="index.html" class="active" aria-current="page">Accueil</a>
             <a href="service.html">Services</a>
             <a href="formations.html">Formations</a>
             <a href="bibliotheque.html">Bibliothèque</a>
@@ -114,6 +297,12 @@
 <!-- CARDS -->
 
 <section class="section">
+
+    <div class="section-heading">
+        <p class="section-eyebrow">IP Center Mali</p>
+        <h2>Apprendre aujourd’hui, réussir demain</h2>
+        <p>Un centre engagé pour transmettre des compétences concrètes et accompagner chaque apprenant vers son avenir professionnel.</p>
+    </div>
 
     <div class="cards">
 
@@ -235,9 +424,9 @@
 
 <section class="cours-section" id="cours">
 
-    <h1 class="section-title">
+    <h2 class="section-title">
         Nos Cours Disponibles
-    </h1>
+    </h2>
 
     <div class="cours-container">
 
@@ -245,7 +434,7 @@
 
         <div class="cours-card">
 
-            <img src="download.jpg">
+            <img src="download.jpg" alt="Formation en bureautique sur ordinateur" loading="lazy">
 
             <div class="cours-content">
 
@@ -274,7 +463,7 @@
 
         <div class="cours-card">
 
-            <img src="download (1).jpg">
+            <img src="download (1).jpg" alt="Formation en réseau informatique" loading="lazy">
 
             <div class="cours-content">
 
@@ -303,7 +492,7 @@
 
         <div class="cours-card">
 
-            <img src="download (3).jpg">
+            <img src="download (3).jpg" alt="Formation en développement web" loading="lazy">
 
             <div class="cours-content">
 
@@ -337,9 +526,9 @@
 
 <section class="why">
 
-    <h1>
+    <h2>
         Pourquoi choisir IP Center Mali ?
-    </h1>
+    </h2>
 
     <div class="why-container">
 
@@ -432,7 +621,7 @@
                 </a>
 
             </div>
-<div class="socials">
+            <div class="socials">
 
                 <a href="https://twitter.com/ipcentermali" target="_blank" aria-label="Twitter IP Center Mali">
                     <i class="fab fa-twitter"></i>
@@ -443,13 +632,14 @@
                 </a>
 
             </div>
-        <div>
-            </div>
-        <h2>Connexion</h2>
 
-        <p>
-            <a href="login.html" class="btn">Se connecter</a>
-        </p>
+            <div class="footer-login">
+                <h2>Connexion</h2>
+
+                <p>
+                    <a href="login.html" class="btn">Se connecter</a>
+                </p>
+            </div>
 
 
         </div>

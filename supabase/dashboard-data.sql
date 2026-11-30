@@ -10,6 +10,7 @@ create table if not exists public.profiles (
         check (role in ('admin', 'teacher', 'student')),
     status text not null default 'Actif'
         check (status in ('Actif', 'Bloqué')),
+    teacher_approved boolean not null default false,
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
 );
@@ -21,6 +22,7 @@ alter table public.profiles
         check (role in ('admin', 'teacher', 'student')),
     add column if not exists status text not null default 'Actif'
         check (status in ('Actif', 'Bloqué')),
+    add column if not exists teacher_approved boolean not null default false,
     add column if not exists created_at timestamptz not null default now(),
     add column if not exists updated_at timestamptz not null default now();
 
@@ -77,6 +79,11 @@ as $$
         from public.profiles
         where id = auth.uid()
           and status = 'Actif'
+          and (
+              role <> 'teacher'
+              or teacher_approved
+              or public.dashboard_is_admin()
+          )
     );
 $$;
 

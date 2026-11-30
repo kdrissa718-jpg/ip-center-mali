@@ -45,6 +45,10 @@ let studentQuestions = [];
 let editingUserId = null;
 let editingFormationId = null;
 let adminAccessGranted = false;
+let selectedCourseAccessStudentId = "";
+let blockedCourseIds = new Set();
+let studentCourseBlocksLoading = false;
+let studentCourseBlocksError = "";
 
 /* =========================================================
    OUTILS GÉNÉRAUX
@@ -346,7 +350,7 @@ async function loadUsersFromSupabase() {
 
     const { data, error } = await client
         .from("profiles")
-        .select("id, full_name, email, role, status")
+        .select("id, full_name, email, role, status, teacher_approved")
         .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -356,8 +360,28 @@ async function loadUsersFromSupabase() {
         name: profile.full_name || "Utilisateur",
         email: String(profile.email || "").trim().toLowerCase(),
         role: profile.role,
-        status: profile.status
+        status: profile.status,
+        teacherApproved: profile.teacher_approved === true
     }));
+}
+
+async function loadStudentCourseBlocks(studentId) {
+    const client = getSupabaseClient();
+    if (!client) throw new Error("Client Supabase indisponible.");
+
+    const { data, error } = await client
+        .from("student_course_blocks")
+        .select("course_id")
+        .eq("student_id", studentId);
+
+    if (error) throw error;
+    if (selectedCourseAccessStudentId !== studentId) return;
+
+    blockedCourseIds = new Set(
+        (data || []).map((block) => String(block.course_id))
+    );
+    studentCourseBlocksLoading = false;
+    renderStudentCourseAccess();
 }
 
 async function loadMessagesFromSupabase() {
@@ -429,6 +453,76 @@ function bindUserTools() {
     document.getElementById("roleFilter")
         ?.addEventListener("change", renderUsers);
 
+    document.getElementById("studentCourseAccessStudent")
+        ?.addEventListener("change", (event) => {
+            selectedCourseAccessStudentId = event.currentTarget.value;
+            const studentId = selectedCourseAccessStudentId;
+            blockedCourseIds = new Set();
+            studentCourseBlocksError = "";
+            studentCourseBlocksLoading = Boolean(studentId);
+            setText("studentCourseAccessStatus", "");
+            renderStudentCourseAccess();
+
+            if (!studentId) return;
+
+            loadStudentCourseBlocks(studentId).catch((error) => {
+                if (selectedCourseAccessStudentId !== studentId) return;
+                console.error("Chargement des blocages individuels impossible :", error);
+                studentCourseBlocksLoading = false;
+                studentCourseBlocksError = error.message || "Impossible de charger les accès de cet étudiant.";
+                renderStudentCourseAccess();
+            });
+        });
+
+    document.getElementById("studentCourseAccessList")
+        ?.addEventListener("click", async (event) => {
+            const button = event.target.closest("[data-course-block]");
+            if (!button) return;
+
+            const studentId = selectedCourseAccessStudentId;
+            const courseId = button.dataset.courseId;
+            const isBlocked = button.dataset.blocked !== "true";
+            const client = getSupabaseClient();
+            if (!client || !studentId || !courseId) {
+                setText("studentCourseAccessStatus", "Sélectionne un étudiant et vérifie la connexion Supabase.");
+                return;
+            }
+
+            button.disabled = true;
+            setText("studentCourseAccessStatus", "Enregistrement du blocage individuel...");
+
+            try {
+                const { error } = await client.rpc("admin_set_student_course_block", {
+                    p_student_id: studentId,
+                    p_course_id: courseId,
+                    p_is_blocked: isBlocked
+                });
+                if (error) throw error;
+                if (selectedCourseAccessStudentId !== studentId) return;
+
+                if (isBlocked) blockedCourseIds.add(String(courseId));
+                else blockedCourseIds.delete(String(courseId));
+
+                setText(
+                    "studentCourseAccessStatus",
+                    isBlocked
+                        ? "Cours bloqué pour cet étudiant."
+                        : "Blocage individuel retiré."
+                );
+                renderStudentCourseAccess();
+            } catch (error) {
+                console.error("Modification du blocage individuel impossible :", error);
+                if (selectedCourseAccessStudentId === studentId) {
+                    setText(
+                        "studentCourseAccessStatus",
+                        error.message || "Impossible de modifier l’accès individuel."
+                    );
+                }
+            } finally {
+                if (button.isConnected) button.disabled = false;
+            }
+        });
+
     document.getElementById("usersTable")
         ?.addEventListener("click", (event) => {
             const button = event.target.closest("[data-user-action]");
@@ -446,6 +540,19 @@ function bindUserTools() {
                     console.error("Modification du statut utilisateur impossible :", error);
                     alert("Impossible de modifier le statut du compte.");
                 });
+            }
+
+            if (button.dataset.userAction === "teacher-approval") {
+                const teacherApproved = button.dataset.teacherApproved === "true";
+                button.disabled = true;
+                updateTeacherApproval(id, teacherApproved)
+                    .catch((error) => {
+                        console.error("Validation du professeur impossible :", error);
+                        alert(error.message || "Impossible de modifier la validation du professeur.");
+                    })
+                    .finally(() => {
+                        if (button.isConnected) button.disabled = false;
+                    });
             }
         });
 
@@ -577,6 +684,32 @@ async function toggleBlockUser(id) {
             email: user.email,
             role: user.role,
             status
+        }
+    });
+    if (error) throw error;
+
+    await loadUsersFromSupabase();
+    renderAll();
+}
+
+async function updateTeacherApproval(id, teacherApproved) {
+    const user = users.find((item) => String(item.id) === String(id));
+    if (!user || user.role !== "teacher") {
+        throw new Error("Compte professeur introuvable.");
+    }
+
+    const client = getSupabaseClient();
+    if (!client) throw new Error("Client Supabase indisponible.");
+
+    const { error } = await client.functions.invoke("admin-users", {
+        body: {
+            action: "update",
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            status: user.status,
+            teacherApproved
         }
     });
     if (error) throw error;
@@ -1343,7 +1476,7 @@ function renderFormationsAdmin() {
                             rel="noopener noreferrer"
                         >
                             <i class="fab fa-youtube"></i>
-                            YouTube
+                            Voir la vidéo
                         </a>
                     ` : ""}
 
@@ -1532,6 +1665,7 @@ async function deleteFormation(id) {
 function renderAll() {
     renderStats();
     renderUsers();
+    renderStudentCourseAccess();
     renderCourses();
     renderLearningPathOptions();
     renderPermissions();
@@ -1639,48 +1773,132 @@ function renderUsers() {
         return;
     }
 
-    table.innerHTML = filtered.map((user) => `
-        <tr>
-            <td>${escapeHtml(user.name)}</td>
-            <td>${escapeHtml(user.email)}</td>
+    table.innerHTML = filtered.map((user) => {
+        const approvalStatus = user.role === "teacher" && !user.teacherApproved
+            ? " · En attente admin"
+            : "";
+        const approvalAction = user.role === "teacher" ? `
+            <button
+                class="icon-btn ${user.teacherApproved ? "danger" : ""}"
+                type="button"
+                title="${user.teacherApproved ? "Retirer l’approbation" : "Approuver le professeur"}"
+                aria-label="${user.teacherApproved ? "Retirer l’approbation du professeur" : "Approuver le professeur"}"
+                data-user-action="teacher-approval"
+                data-teacher-approved="${!user.teacherApproved}"
+                data-user-id="${escapeHtml(user.id)}"
+            >
+                <i class="fas ${user.teacherApproved ? "fa-user-slash" : "fa-user-check"}"></i>
+            </button>
+        ` : "";
 
-            <td>
-                <span class="badge ${escapeHtml(user.role)}">
-                    ${escapeHtml(roleLabel(user.role))}
-                </span>
-            </td>
+        return `
+            <tr>
+                <td>${escapeHtml(user.name)}</td>
+                <td>${escapeHtml(user.email)}</td>
 
-            <td>
-                <span class="badge status">
-                    ${escapeHtml(user.status)}
-                </span>
-            </td>
+                <td>
+                    <span class="badge ${escapeHtml(user.role)}">
+                        ${escapeHtml(roleLabel(user.role))}
+                    </span>
+                </td>
 
-            <td>
-                <div class="actions">
-                    <button
-                        class="icon-btn"
-                        type="button"
-                        title="Modifier"
-                        data-user-action="edit"
-                        data-user-id="${escapeHtml(user.id)}"
-                    >
-                        <i class="fas fa-pen"></i>
-                    </button>
+                <td>
+                    <span class="badge status">
+                        ${escapeHtml(user.status + approvalStatus)}
+                    </span>
+                </td>
 
-                    <button
-                        class="icon-btn danger"
-                        type="button"
-                        title="Bloquer ou débloquer"
-                        data-user-action="toggle-block"
-                        data-user-id="${escapeHtml(user.id)}"
-                    >
-                        <i class="fas fa-ban"></i>
-                    </button>
+                <td>
+                    <div class="actions">
+                        <button
+                            class="icon-btn"
+                            type="button"
+                            title="Modifier"
+                            data-user-action="edit"
+                            data-user-id="${escapeHtml(user.id)}"
+                        >
+                            <i class="fas fa-pen"></i>
+                        </button>
+                        ${approvalAction}
+                        <button
+                            class="icon-btn danger"
+                            type="button"
+                            title="Bloquer ou débloquer"
+                            data-user-action="toggle-block"
+                            data-user-id="${escapeHtml(user.id)}"
+                        >
+                            <i class="fas fa-ban"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join("");
+}
+
+function renderStudentCourseAccess() {
+    const select = document.getElementById("studentCourseAccessStudent");
+    const list = document.getElementById("studentCourseAccessList");
+    if (!select || !list) return;
+
+    const students = users.filter((user) => user.role === "student");
+    const selectedStudentId = students.some(
+        (student) => String(student.id) === selectedCourseAccessStudentId
+    ) ? selectedCourseAccessStudentId : "";
+
+    if (!selectedStudentId && selectedCourseAccessStudentId) {
+        selectedCourseAccessStudentId = "";
+        blockedCourseIds = new Set();
+        studentCourseBlocksLoading = false;
+        studentCourseBlocksError = "";
+    }
+
+    select.replaceChildren(
+        new Option("Choisir un étudiant", ""),
+        ...students.map((student) => new Option(
+            [student.name, student.email].filter(Boolean).join(" · "),
+            String(student.id)
+        ))
+    );
+    select.value = selectedStudentId;
+
+    if (!selectedStudentId) {
+        list.innerHTML = '<p class="upload-help">Choisis un étudiant pour gérer ses accès.</p>';
+        return;
+    }
+
+    if (studentCourseBlocksLoading) {
+        list.innerHTML = '<p class="upload-help">Chargement des accès individuels...</p>';
+        return;
+    }
+
+    if (studentCourseBlocksError) {
+        list.textContent = studentCourseBlocksError;
+        return;
+    }
+
+    if (!courses.length) {
+        list.innerHTML = '<p class="upload-help">Aucun cours disponible.</p>';
+        return;
+    }
+
+    list.innerHTML = courses.map((course) => {
+        const isBlocked = blockedCourseIds.has(String(course.id));
+        return `
+            <div class="student-course-access-item ${isBlocked ? "is-blocked" : ""}">
+                <div>
+                    <strong>${escapeHtml(course.title)}</strong>
+                    <small>${isBlocked ? "Accès bloqué pour cet étudiant" : "Accès autorisé pour cet étudiant"}</small>
                 </div>
-            </td>
-        </tr>
-    `).join("");
+                <button class="secondary-btn student-course-access-toggle" type="button"
+                    data-course-block
+                    data-course-id="${escapeHtml(course.id)}"
+                    data-blocked="${isBlocked}">
+                    ${isBlocked ? "Rétablir l’accès" : "Bloquer pour cet étudiant"}
+                </button>
+            </div>
+        `;
+    }).join("");
 }
 
 function renderCourses() {

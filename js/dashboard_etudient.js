@@ -957,7 +957,8 @@ async function logout(event) {
                     ? `<div class="course-progress"><span>Exercices remis</span><strong>${submittedExercises}/${exercises.length}</strong><progress max="${exercises.length}" value="${submittedExercises}" aria-label="Progression des exercices"></progress></div>`
                     : '';
                 const pdfButton = purchase.pdfUrl ? `<button type="button" class="link-btn" data-action="open-course-resource" data-collection="purchases" data-index="${purchaseIndex}" data-type="pdf">Voir le PDF</button>` : '';
-                const videoButton = purchase.youtubeUrl || purchase.videoUrl ? `<button type="button" class="link-btn" data-action="open-course-resource" data-collection="purchases" data-index="${purchaseIndex}" data-type="video">Voir la vidéo</button>` : '';
+                const videoLabel = purchase.youtubeUrl ? 'Voir la vidéo' : 'Vidéo';
+                const videoButton = purchase.youtubeUrl || purchase.videoUrl ? `<button type="button" class="link-btn" data-action="open-course-resource" data-collection="purchases" data-index="${purchaseIndex}" data-type="video">${videoLabel}</button>` : '';
                 const exercisesList = isOpen ? (purchase.exercises || []).map((exercise) => {
                     const exerciseId = exercise.id || 'final';
                     const submission = getStudentSubmission(purchase.id, exerciseId);

@@ -75,6 +75,12 @@ Deno.serve(async (request) => {
         if (!["Actif", "Bloqué"].includes(status)) {
             return respond(400, { error: "Statut invalide." });
         }
+        if (
+            input.teacherApproved !== undefined &&
+            typeof input.teacherApproved !== "boolean"
+        ) {
+            return respond(400, { error: "État de validation professeur invalide." });
+        }
 
         let targetUserId = String(input.id || "");
         if (action === "invite") {
@@ -112,6 +118,20 @@ Deno.serve(async (request) => {
             });
         }
 
+        const { data: currentProfile, error: currentProfileError } =
+            await adminClient
+                .from("profiles")
+                .select("teacher_approved")
+                .eq("id", targetUserId)
+                .maybeSingle();
+        if (currentProfileError) throw currentProfileError;
+
+        const teacherApproved = role === "teacher"
+            ? typeof input.teacherApproved === "boolean"
+                ? input.teacherApproved
+                : currentProfile?.teacher_approved === true
+            : false;
+
         const { error: updateError } = await adminClient.auth.admin.updateUserById(
             targetUserId,
             {
@@ -130,6 +150,7 @@ Deno.serve(async (request) => {
                 full_name: name,
                 role,
                 status,
+                teacher_approved: teacherApproved,
                 updated_at: new Date().toISOString()
             }, { onConflict: "id" });
         if (saveProfileError) throw saveProfileError;
@@ -138,7 +159,8 @@ Deno.serve(async (request) => {
             id: targetUserId,
             email,
             role,
-            status
+            status,
+            teacherApproved
         });
     } catch (error) {
         console.error("Erreur admin-users :", error);

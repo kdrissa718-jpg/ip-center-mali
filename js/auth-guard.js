@@ -37,7 +37,7 @@ async function verifyDashboardAccess() {
         const { data: profile, error: profileError } =
             await window.supabaseClient
                 .from("profiles")
-                .select("role, status")
+                .select("role, status, teacher_approved")
                 .eq("id", user.id)
                 .maybeSingle();
 
@@ -51,6 +51,19 @@ async function verifyDashboardAccess() {
         const role = user.app_metadata?.role === "admin"
             ? "admin"
             : profile?.role;
+
+        if (role === "teacher" && profile?.teacher_approved !== true) {
+            try {
+                const { error: signOutError } = await window.supabaseClient.auth.signOut();
+                if (signOutError) {
+                    console.error("Déconnexion du professeur en attente impossible :", signOutError);
+                }
+            } catch (signOutError) {
+                console.error("Déconnexion du professeur en attente impossible :", signOutError);
+            }
+            window.location.replace("login.html?teacherApproval=pending");
+            return;
+        }
 
         // Un administrateur peut accéder au dashboard admin
         // et, si souhaité, aux autres espaces.
