@@ -62,6 +62,23 @@ select {
     font: inherit;
 }
 
+:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+button:disabled,
+input:disabled,
+textarea:disabled,
+select:disabled {
+    cursor: not-allowed;
+}
+
+::selection {
+    background: #dbeafe;
+    color: #082958;
+}
+
 header {
     position: sticky;
     z-index: 99;

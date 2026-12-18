@@ -12,131 +12,6 @@
     <link rel="stylesheet" href="css/dashboard_admin.css">
     <link rel="stylesheet" href="css/modalite_playlist.css">
 
-    <style>
-        [hidden] {
-            display: none !important;
-        }
-
-        .upload-help {
-            display: block;
-            margin: 5px 0 12px;
-            color: #64748b;
-            font-size: 0.85rem;
-        }
-
-        .upload-status {
-            margin: 10px 0;
-            font-size: 0.95rem;
-            overflow-wrap: anywhere;
-        }
-
-        .file-input {
-            display: block;
-            width: 100%;
-            max-width: 100%;
-            margin: 8px 0;
-        }
-
-        .formation-form label {
-            display: block;
-            margin-top: 12px;
-        }
-
-        .formation-form input,
-        .formation-form textarea,
-        .formation-form select {
-            box-sizing: border-box;
-            max-width: 100%;
-        }
-
-        .formation-admin-card img {
-            display: block;
-            width: 100%;
-            max-height: 220px;
-            object-fit: cover;
-            border-radius: 8px;
-        }
-
-        .resource-links {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin: 12px 0;
-        }
-
-        .resource-links a {
-            overflow-wrap: anywhere;
-        }
-
-        .student-course-access-selector {
-            display: grid;
-            max-width: 520px;
-            gap: 8px;
-            margin: 18px 0;
-        }
-
-        .student-course-access-selector label {
-            font-weight: 700;
-        }
-
-        .student-course-access-selector select {
-            width: 100%;
-            padding: 10px 12px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            background: #fff;
-        }
-
-        .student-course-access-list {
-            display: grid;
-            gap: 10px;
-        }
-
-        .student-course-access-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            padding: 14px 16px;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            background: #fff;
-        }
-
-        .student-course-access-item.is-blocked {
-            border-color: #fecaca;
-            background: #fffafa;
-        }
-
-        .student-course-access-item strong,
-        .student-course-access-item small {
-            display: block;
-        }
-
-        .student-course-access-item small {
-            margin-top: 4px;
-            color: #64748b;
-        }
-
-        .student-course-access-toggle {
-            flex: 0 0 auto;
-        }
-
-        @media (max-width: 640px) {
-            .student-course-access-item {
-                align-items: stretch;
-                flex-direction: column;
-            }
-
-            .student-course-access-toggle {
-                width: 100%;
-            }
-        }
-
-        .danger {
-            color: #b91c1c;
-        }
-    </style>
 </head>
 
 <body data-required-role="admin">
@@ -168,6 +43,11 @@
             <button class="nav-item" data-section="learning-paths" type="button">
                 <i class="fas fa-route"></i>
                 <span>Parcours de formation</span>
+            </button>
+
+            <button class="nav-item" data-section="certificates" type="button">
+                <i class="fas fa-award"></i>
+                <span>Attestations</span>
             </button>
 
             <button class="nav-item" data-section="library" type="button">
@@ -388,17 +268,19 @@
                        placeholder="Ex. CCNA 1">
 
                 <label for="formationCategorie">Catégorie de la formation *</label>
-                <select id="formationCategorie" name="categorie" required>
-                    <option value="">-- Choisir une catégorie --</option>
-                    <option value="Réseau informatique">Réseau informatique</option>
-                    <option value="Programmation informatique">Programmation informatique</option>
-                    <option value="Maintenance informatique">Maintenance informatique</option>
-                    <option value="Pack Office">Pack Office</option>
-                    <option value="Intelligence artificielle">Intelligence artificielle</option>
-                    <option value="Caméra de surveillance">Caméra de surveillance</option>
-                    <option value="Robotique">Robotique</option>
-                    <option value="Autres cours">Autres cours</option>
-                </select>
+                <input id="formationCategorie" name="categorie" type="text"
+                       list="formationCategories" required maxlength="100"
+                       placeholder="Choisir ou saisir une catégorie">
+                <datalist id="formationCategories">
+                    <option value="Réseau informatique">
+                    <option value="Programmation informatique">
+                    <option value="Maintenance informatique">
+                    <option value="Pack Office">
+                    <option value="Intelligence artificielle">
+                    <option value="Caméra de surveillance">
+                    <option value="Robotique">
+                    <option value="Autres cours">
+                </datalist>
 
                 <label for="formationDescription">Description</label>
                 <textarea id="formationDescription" rows="4"
@@ -532,6 +414,73 @@
                 </div>
                 <p class="upload-status">L’aperçu administrateur est en lecture seule : il ne crée aucune progression étudiante.</p>
             </div>
+        </section>
+
+        <!-- ATTRIBUTION DES ATTESTATIONS -->
+        <section class="dashboard-section" id="certificates">
+            <div class="section-header">
+                <div>
+                    <p class="eyebrow">Délivrance officielle</p>
+                    <h2>Attestations</h2>
+                    <p>Attribue une attestation à un apprenant interne ou externe.</p>
+                </div>
+                <a class="secondary-btn" href="verification-attestation.html">
+                    <i class="fas fa-shield-check"></i> Vérifier une attestation
+                </a>
+            </div>
+
+            <form id="certificateAwardForm" class="formation-form">
+                <label for="certificateRecipientType">Type d’apprenant *</label>
+                <select id="certificateRecipientType" required>
+                    <option value="internal">Apprenant interne</option>
+                    <option value="external">Apprenant externe</option>
+                </select>
+
+                <div id="internalCertificateFields">
+                    <label for="certificateInternalStudent">Apprenant interne *</label>
+                    <select id="certificateInternalStudent">
+                        <option value="">Choisir un apprenant</option>
+                    </select>
+                </div>
+
+                <div id="externalCertificateFields" hidden>
+                    <label for="certificateExternalName">Nom complet *</label>
+                    <input id="certificateExternalName" type="text" maxlength="160"
+                           placeholder="Nom et prénom de l’apprenant">
+
+                    <label for="certificateExternalEmail">Email</label>
+                    <input id="certificateExternalEmail" type="email" maxlength="160"
+                           placeholder="Email du bénéficiaire">
+                    <small class="upload-help">Un identifiant apprenant sera généré automatiquement.</small>
+                </div>
+
+                <label for="certificateFormationTitle">Formation ou formation suivie *</label>
+                <input id="certificateFormationTitle" type="text" maxlength="200" required
+                       placeholder="Ex. Réseau informatique niveau 1">
+
+                <label for="certificateFormationId">Formation liée (facultatif)</label>
+                <select id="certificateFormationId">
+                    <option value="">Aucune formation enregistrée</option>
+                </select>
+
+                <div class="formation-actions">
+                    <button type="submit" class="primary-btn" id="awardCertificateBtn">
+                        <i class="fas fa-award"></i> Attribuer l’attestation
+                    </button>
+                </div>
+                <p id="certificateAwardFeedback" class="upload-status" role="status"
+                   aria-live="polite"></p>
+            </form>
+
+            <hr class="section-divider">
+
+            <div class="section-header">
+                <h2>Attestations attribuées</h2>
+                <button type="button" class="secondary-btn" id="refreshCertificatesBtn">
+                    <i class="fas fa-rotate"></i> Actualiser
+                </button>
+            </div>
+            <div id="adminCertificatesList" class="student-course-access-list"></div>
         </section>
 
         <!-- GESTION DE LA BIBLIOTHÈQUE -->
@@ -719,6 +668,8 @@
 <script src="js/scriptsupabase.js"></script>
 <script src="js/modalite_playlist.js"></script>
 <script src="js/auth-guard.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="js/formation_certificate.js"></script>
 <script src="js/dashboard_admin.js"></script>
 <script src="js/admin_library.js"></script>
 

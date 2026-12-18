@@ -5,6 +5,8 @@ const managementFeedback = document.getElementById("managementFeedback");
 const formationSelect = document.getElementById("formationSelect");
 const lessonSelect = document.getElementById("lessonSelect");
 const lessonForm = document.getElementById("lessonForm");
+const lessonPositionField = document.getElementById("lessonPositionField");
+const lessonPosition = document.getElementById("lessonPosition");
 const questionForm = document.getElementById("questionForm");
 const questionType = document.getElementById("questionType");
 const questionOptions = document.getElementById("questionOptions");
@@ -13,6 +15,8 @@ const correctAnswerFields = document.getElementById("correctAnswerFields");
 const lessonList = document.getElementById("lessonList");
 const studentAnswers = document.getElementById("studentAnswers");
 let lessons = [];
+let editingLessonId = null;
+let editingQuestionId = null;
 
 function setManagementFeedback(message, isError = false) {
     managementFeedback.textContent = message;
@@ -59,17 +63,25 @@ function mapQuestionType(value) {
             : "Réponse écrite";
 }
 
-function buildQuestionItem(question) {
+function buildQuestionItem(question, lessonId) {
     const item = document.createElement("li");
     item.className = "managed-question";
     const text = document.createElement("span");
     text.textContent = `${question.prompt} (${mapQuestionType(question.question_type)})`;
+    const actions = document.createElement("div");
+    actions.className = "managed-item-actions";
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "edit-item";
+    edit.textContent = "Modifier";
+    edit.addEventListener("click", () => beginQuestionEdit(question, lessonId, edit));
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "delete-item";
     remove.textContent = "Supprimer";
     remove.addEventListener("click", () => deleteQuestion(question.id, remove));
-    item.append(text, " ", remove);
+    actions.append(edit, remove);
+    item.append(text, actions);
     return item;
 }
 
@@ -104,15 +116,23 @@ function renderLessons() {
         }));
         if (questions.length) {
             const list = document.createElement("ul");
-            questions.forEach((question) => list.appendChild(buildQuestionItem(question)));
+            questions.forEach((question) => list.appendChild(buildQuestionItem(question, lesson.id)));
             article.appendChild(list);
         }
+        const actions = document.createElement("div");
+        actions.className = "managed-item-actions";
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "edit-item";
+        edit.textContent = "Modifier l’étape";
+        edit.addEventListener("click", () => beginLessonEdit(lesson));
         const remove = document.createElement("button");
         remove.type = "button";
         remove.className = "delete-item";
         remove.textContent = "Supprimer la leçon et ses exercices";
         remove.addEventListener("click", () => deleteLesson(lesson, remove));
-        article.appendChild(remove);
+        actions.append(edit, remove);
+        article.appendChild(actions);
         lessonList.appendChild(article);
     });
 }
@@ -133,11 +153,12 @@ function renderStudentAnswers(progressRows) {
         if (!lesson) return;
         const article = document.createElement("article");
         article.className = "managed-lesson student-answer";
+        const studentName = progress.student_name?.trim() || `ID ${progress.student_id}`;
         article.appendChild(Object.assign(document.createElement("h3"), {
             textContent: lesson.title
         }));
         article.appendChild(Object.assign(document.createElement("p"), {
-            textContent: `Étudiant : ${progress.student_id} · ${new Date(progress.submitted_at).toLocaleString("fr-FR")}`
+            textContent: `Étudiant : ${studentName} · ${new Date(progress.submitted_at).toLocaleString("fr-FR")}`
         }));
         if (progress.score_total > 0) {
             article.appendChild(Object.assign(document.createElement("p"), {
@@ -215,6 +236,10 @@ async function loadLessons() {
     if (lessonError) throw lessonError;
 
     lessons = lessonData || [];
+    lessonPosition.max = String(lessons.length + 1);
+    if (!editingLessonId && !document.getElementById("lessonTitle").value.trim()) {
+        lessonPosition.value = String(lessons.length + 1);
+    }
     if (lessons.length) {
         const { data: questionData, error: questionError } = await client
             .from("formation_lesson_questions")
@@ -242,7 +267,30 @@ async function loadLessons() {
         .in("lesson_id", lessons.map((lesson) => lesson.id))
         .order("submitted_at", { ascending: false });
     if (progressError) throw progressError;
-    renderStudentAnswers(progressRows || []);
+    const submissions = progressRows || [];
+    const studentIds = [...new Set(submissions.map((progress) => progress.student_id))];
+    const studentNamesById = new Map();
+    if (studentIds.length) {
+        const { data: studentProfiles, error: studentProfilesError } = await client
+            .from("profiles")
+            .select("id, full_name")
+            .in("id", studentIds);
+        if (studentProfilesError) throw studentProfilesError;
+
+        (studentProfiles || []).forEach((profile) => {
+            studentNamesById.set(profile.id, profile.full_name || "");
+        });
+        if (studentIds.some((studentId) => !studentNamesById.has(studentId))) {
+            throw new Error(
+                "Impossible d’identifier tous les étudiants. Vérifiez que supabase/formation_learning.sql a été appliqué."
+            );
+        }
+    }
+
+    renderStudentAnswers(submissions.map((progress) => ({
+        ...progress,
+        student_name: studentNamesById.get(progress.student_id) || ""
+    })));
 }
 
 async function loadManagement() {
@@ -297,6 +345,77 @@ async function loadManagement() {
     setManagementFeedback(`${(data || []).length} formation(s) disponible(s).`);
 }
 
+function resetLessonForm() {
+    lessonForm.reset();
+    editingLessonId = null;
+    lessonPositionField.hidden = false;
+    lessonPosition.max = String(lessons.length + 1);
+    lessonPosition.value = String(lessons.length + 1);
+    document.getElementById("lessonFormHeading").textContent = "Ajouter une étape";
+    document.getElementById("saveLessonButton").textContent = "Ajouter l’étape";
+    document.getElementById("cancelLessonEditButton").hidden = true;
+}
+
+function beginLessonEdit(lesson) {
+    editingLessonId = lesson.id;
+    lessonPositionField.hidden = true;
+    document.getElementById("lessonTitle").value = lesson.title;
+    document.getElementById("lessonContent").value = lesson.content;
+    document.getElementById("lessonVideo").value = lesson.video_url || "";
+    document.getElementById("lessonFormHeading").textContent = "Modifier l’étape";
+    document.getElementById("saveLessonButton").textContent = "Enregistrer les modifications";
+    document.getElementById("cancelLessonEditButton").hidden = false;
+    setManagementFeedback(`Modification de l’étape « ${lesson.title} ». Son ordre sera conservé.`);
+    lessonForm.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function resetQuestionForm() {
+    questionForm.reset();
+    questionOptions.value = "";
+    editingQuestionId = null;
+    lessonSelect.disabled = false;
+    document.getElementById("questionFormHeading").textContent = "Ajouter un exercice";
+    document.getElementById("saveQuestionButton").textContent = "Ajouter l’exercice";
+    document.getElementById("cancelQuestionEditButton").hidden = true;
+    updateQuestionTypeFields();
+}
+
+async function beginQuestionEdit(question, lessonId, button) {
+    button.disabled = true;
+    setManagementFeedback("Chargement de la correction de l’exercice...");
+    try {
+        const { data: correctAnswer, error } = await client.rpc("admin_get_formation_question_answer", {
+            p_question_id: question.id
+        });
+        if (error) throw error;
+
+        editingQuestionId = question.id;
+        lessonSelect.value = lessonId;
+        lessonSelect.disabled = true;
+        document.getElementById("questionPrompt").value = question.prompt;
+        questionType.value = question.question_type;
+        questionOptions.value = (question.options || []).join("\n");
+        updateQuestionTypeFields();
+        const correctAnswers = Array.isArray(correctAnswer) ? correctAnswer : [correctAnswer];
+        correctAnswerFields.querySelectorAll("input").forEach((input) => {
+            input.checked = correctAnswers.includes(input.value);
+        });
+        document.getElementById("questionFormHeading").textContent = "Modifier l’exercice";
+        document.getElementById("saveQuestionButton").textContent = "Enregistrer les modifications";
+        document.getElementById("cancelQuestionEditButton").hidden = false;
+        setManagementFeedback("Modification de l’exercice. La validation réinitialisera les réponses de cette étape.");
+        questionForm.scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (error) {
+        console.error("Chargement de la correction impossible :", error);
+        const message = error && error.code === "PGRST202"
+            ? "La fonction SQL de modification des exercices est absente. Exécutez supabase/formation_learning.sql dans le SQL Editor de Supabase, puis réessayez."
+            : error && error.message || "Impossible de charger la correction de l’exercice.";
+        setManagementFeedback(message, true);
+    } finally {
+        button.disabled = false;
+    }
+}
+
 async function saveLesson(event) {
     event.preventDefault();
     const button = lessonForm.querySelector('button[type="submit"]');
@@ -309,16 +428,28 @@ async function saveLesson(event) {
     const formData = new FormData(lessonForm);
     button.disabled = true;
     try {
-        const { error } = await client.rpc("admin_save_formation_lesson", {
-            p_formation_id: formationId,
+        const lessonData = {
             p_title: formData.get("title").toString().trim(),
             p_content: formData.get("content").toString().trim(),
             p_video_url: formData.get("video_url").toString().trim() || null
-        });
+        };
+        const { error } = editingLessonId
+            ? await client.rpc("admin_update_formation_lesson", {
+                p_lesson_id: editingLessonId,
+                ...lessonData
+            })
+            : await client.rpc("admin_insert_formation_lesson", {
+                p_formation_id: formationId,
+                p_position: Number(formData.get("position")),
+                ...lessonData
+            });
         if (error) throw error;
-        lessonForm.reset();
+        const wasEditing = Boolean(editingLessonId);
+        resetLessonForm();
         await loadLessons();
-        setManagementFeedback("Leçon enregistrée. Ajoutez maintenant ses exercices.");
+        setManagementFeedback(wasEditing
+            ? "Étape modifiée. Son ordre et les réponses des étudiants sont conservés."
+            : "Étape enregistrée. Ajoutez maintenant ses exercices.");
     } catch (error) {
         console.error("Enregistrement de la leçon impossible :", error);
         setManagementFeedback(error.message || "Impossible d’enregistrer la leçon.", true);
@@ -354,20 +485,34 @@ async function saveQuestion(event) {
     const correctAnswer = type === "text"
         ? null
         : type === "single_choice" ? selectedAnswers[0] : selectedAnswers;
+    const wasEditing = Boolean(editingQuestionId);
+    if (wasEditing && !window.confirm(
+        "Modifier cet exercice réinitialisera les réponses et la progression de tous les étudiants pour cette étape. Continuer ?"
+    )) return;
+
     button.disabled = true;
     try {
-        const { error } = await client.rpc("admin_save_formation_question", {
-            p_lesson_id: lessonSelect.value,
+        const questionData = {
             p_prompt: new FormData(questionForm).get("prompt").toString().trim(),
             p_question_type: type,
             p_options: options,
             p_correct_answer: correctAnswer
-        });
+        };
+        const { error } = wasEditing
+            ? await client.rpc("admin_update_formation_question", {
+                p_question_id: editingQuestionId,
+                ...questionData
+            })
+            : await client.rpc("admin_save_formation_question", {
+                p_lesson_id: lessonSelect.value,
+                ...questionData
+            });
         if (error) throw error;
-        questionForm.reset();
-        updateQuestionTypeFields();
+        resetQuestionForm();
         await loadLessons();
-        setManagementFeedback("Question ajoutée à la leçon.");
+        setManagementFeedback(wasEditing
+            ? "Exercice modifié. Les étudiants pourront le reprendre depuis le début."
+            : "Exercice ajouté à l’étape.");
     } catch (error) {
         console.error("Enregistrement de la question impossible :", error);
         setManagementFeedback(error.message || "Impossible d’enregistrer la question.", true);
@@ -384,6 +529,10 @@ async function deleteLesson(lesson, button) {
             p_lesson_id: lesson.id
         });
         if (error) throw error;
+        if (editingLessonId === lesson.id) resetLessonForm();
+        if ((lesson.questions || []).some((question) => question.id === editingQuestionId)) {
+            resetQuestionForm();
+        }
         await loadLessons();
         setManagementFeedback("Leçon et progression associée supprimées.");
     } catch (error) {
@@ -401,6 +550,7 @@ async function deleteQuestion(questionId, button) {
             p_question_id: questionId
         });
         if (error) throw error;
+        if (editingQuestionId === questionId) resetQuestionForm();
         await loadLessons();
         setManagementFeedback("Question supprimée et progression de la leçon réinitialisée.");
     } catch (error) {
@@ -412,6 +562,8 @@ async function deleteQuestion(questionId, button) {
 
 document.addEventListener("DOMContentLoaded", () => {
     formationSelect.addEventListener("change", () => {
+        resetLessonForm();
+        resetQuestionForm();
         loadLessons().catch((error) => {
             console.error("Chargement des leçons impossible :", error);
             setManagementFeedback(error.message || "Impossible de charger les leçons.", true);
@@ -419,6 +571,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     lessonForm.addEventListener("submit", saveLesson);
     questionForm.addEventListener("submit", saveQuestion);
+    document.getElementById("cancelLessonEditButton").addEventListener("click", () => {
+        resetLessonForm();
+        setManagementFeedback("Modification de l’étape annulée.");
+    });
+    document.getElementById("cancelQuestionEditButton").addEventListener("click", () => {
+        resetQuestionForm();
+        setManagementFeedback("Modification de l’exercice annulée.");
+    });
     studentAnswers.addEventListener("submit", async (event) => {
         const form = event.target.closest(".lesson-grading-form");
         if (!form) return;

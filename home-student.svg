@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 720" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Étudiante IP Center Mali</title>
+  <desc id="desc">Illustration d’une étudiante souriante portant un tee-shirt IP Center Mali.</desc>
+  <defs>
+    <linearGradient id="shirt" x1="174" y1="324" x2="460" y2="700" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce9fa"/></linearGradient>
+    <linearGradient id="skin" x1="240" y1="156" x2="390" y2="337" gradientUnits="userSpaceOnUse"><stop stop-color="#9b5a3b"/><stop offset="1" stop-color="#63351f"/></linearGradient>
+    <linearGradient id="hair" x1="208" y1="59" x2="395" y2="286" gradientUnits="userSpaceOnUse"><stop stop-color="#24202a"/><stop offset="1" stop-color="#111827"/></linearGradient>
+    <linearGradient id="book" x1="77" y1="468" x2="225" y2="666" gradientUnits="userSpaceOnUse"><stop stop-color="#08a9a4"/><stop offset="1" stop-color="#087c9f"/></linearGradient>
+    <filter id="shadow" x="38" y="30" width="552" height="700" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="18"/></filter>
+  </defs>
+  <ellipse cx="318" cy="677" fill="#173d71" fill-opacity=".16" filter="url(#shadow)" rx="205" ry="27"/>
+  <!-- backpack -->
+  <path d="M385 330c70 4 117 54 139 135l35 171-112 18-68-229 6-95Z" fill="#a84924"/>
+  <path d="M432 372c36 27 57 71 65 130" stroke="#e88745" stroke-linecap="round" stroke-width="17"/>
+  <!-- neck -->
+  <path d="M251 255h119v103c-28 35-89 34-119-2V255Z" fill="url(#skin)"/>
+  <!-- hair silhouette -->
+  <path d="M199 174c-7-81 43-128 119-130 84-2 137 51 129 147l-8 111c-2 31-29 47-48 25l-20-40H239l-22 48c-20 13-43-2-42-29l7-82-8-50Z" fill="url(#hair)"/>
+  <g fill="#302a34">
+    <circle cx="206" cy="127" r="39"/><circle cx="240" cy="82" r="38"/><circle cx="286" cy="57" r="39"/><circle cx="333" cy="62" r="38"/><circle cx="379" cy="88" r="39"/><circle cx="416" cy="133" r="38"/>
+    <circle cx="190" cy="181" r="31"/><circle cx="425" cy="190" r="34"/><circle cx="191" cy="229" r="29"/><circle cx="415" cy="244" r="30"/>
+  </g>
+  <!-- face -->
+  <path d="M224 148c9-48 43-73 94-73 50 0 83 27 91 75l-6 91c-3 58-42 100-87 100-47 0-87-43-91-101l-1-92Z" fill="url(#skin)"/>
+  <path d="M222 159c13-16 25-37 31-62 41 30 93 35 151 21-4-30-26-59-65-69-63-16-115 10-137 53-11 21-14 49-9 74l29-17Z" fill="#211d27"/>
+  <path d="M248 183c13-11 29-12 42-4M342 179c14-8 29-7 40 4" stroke="#281d1c" stroke-linecap="round" stroke-width="7"/>
+  <path d="M257 205h2m107-1h2" stroke="#171923" stroke-linecap="round" stroke-width="9"/>
+  <path d="M311 205c-2 19-11 35-7 42 4 5 13 6 20 2" stroke="#75412d" stroke-linecap="round" stroke-width="5"/>
+  <path d="M279 263c20 23 53 28 79 3-18 39-59 43-79-3Z" fill="#fff"/>
+  <path d="M282 265c24 12 49 13 73 0" stroke="#a23d3e" stroke-linecap="round" stroke-width="4"/>
+  <!-- shoulders and shirt -->
+  <path d="M246 326c-70 17-105 71-126 150L75 663c75 39 299 42 449 0l-42-199c-18-77-51-122-112-139l-29 29c-18 16-55 17-75 0l-20-28Z" fill="url(#shirt)" stroke="#c6d8ed" stroke-width="5"/>
+  <path d="m244 326 31 43c22 23 62 24 85 0l28-41" stroke="#c6d8ed" stroke-width="6"/>
+  <path d="M131 447c-9 30-17 70-21 108m354-110c13 40 24 92 31 135" stroke="#c0d2e8" stroke-linecap="round" stroke-width="8"/>
+  <!-- logo patch with the supplied official logo -->
+  <rect x="335" y="407" width="105" height="108" rx="13" fill="#fff" stroke="#d6e1ed" stroke-width="4"/>
+  <image href="6026e96b-b829-48f0-ae0b-506f5b40e573.png" x="343" y="412" width="89" height="89" preserveAspectRatio="xMidYMid slice"/>
+  <text x="387" y="507" fill="#07377b" font-family="Arial,sans-serif" font-size="9" font-weight="700" text-anchor="middle">IP CENTER MALI</text>
+  <!-- arm holding a book -->
+  <path d="M142 426c-37 14-53 45-48 79l26 99c8 27 31 38 54 25 20-11 25-29 17-52l-18-69 56-41-35-62-52 21Z" fill="url(#skin)"/>
+  <path d="M91 481c-7 13-8 26-4 39l19 69c6 21 27 30 45 20l13-8-22-83-51-37Z" fill="#76422d"/>
+  <path d="m78 470 106-38 70 194-112 40-64-196Z" fill="url(#book)" stroke="#07527c" stroke-width="8"/>
+  <path d="m184 432 28-10 69 193-27 11-70-194Z" fill="#e9fbff"/>
+  <path d="m102 486 67-24m-57 49 76-27" stroke="#8ce3dc" stroke-linecap="round" stroke-width="7"/>
+  <!-- wrist and fingers around book -->
+  <path d="M173 592c10-17 22-25 36-20 12 4 16 13 12 24l-12 34c-7 18-22 23-35 15-12-8-13-23-1-53Z" fill="url(#skin)"/>
+  <path d="M184 603c5-11 12-16 19-12m-16 29c5-10 11-14 18-10" stroke="#bd8060" stroke-linecap="round" stroke-width="5"/>
+</svg>

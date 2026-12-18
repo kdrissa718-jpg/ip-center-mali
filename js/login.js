@@ -174,6 +174,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 window.location.href = "bibliotheque.html";
                 return;
             }
+            if (params.get("next") === "dashboard_admin.html" && role === "admin") {
+                window.location.href = "dashboard_admin.html";
+                return;
+            }
             const formationId = params.get("formation");
             window.location.href = role === "student" && formationId
                 ? `${dashboard}?section=my&formation=${encodeURIComponent(formationId)}`

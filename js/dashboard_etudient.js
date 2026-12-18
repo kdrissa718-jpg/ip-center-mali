@@ -94,7 +94,7 @@ async function logout(event) {
             const user = authData.user;
             const { data: profile, error: profileError } = await client
                 .from('profiles')
-                .select('full_name, role, status')
+                .select('full_name, role, status, student_number')
                 .eq('id', user.id)
                 .maybeSingle();
             if (profileError) throw profileError;
@@ -110,10 +110,16 @@ async function logout(event) {
                 id: user.id,
                 email: user.email || '',
                 name: profile.full_name || user.user_metadata?.nom || user.email || 'Étudiant',
+                studentNumber: profile.student_number || '',
                 role: profile.role
             };
             const welcomeName = document.getElementById('studentWelcomeName');
             if (welcomeName) welcomeName.textContent = currentStudent.name;
+            const studentIdentifier = document.getElementById('studentIdentifier');
+            if (studentIdentifier && currentStudent.studentNumber) {
+                studentIdentifier.textContent = `Identifiant apprenant : ${currentStudent.studentNumber}`;
+                studentIdentifier.hidden = false;
+            }
 
             const [
                 courseResult,

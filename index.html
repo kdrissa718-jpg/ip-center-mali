@@ -40,189 +40,7 @@
     <link rel="stylesheet" href="css/common.css">
     <link rel="stylesheet" href="css/index.css">
     <link rel="stylesheet" href="css/scroll-animations.css">
-
-    <style>
-        html {
-            scroll-padding-top: 90px;
-        }
-
-        #cours {
-            scroll-margin-top: 90px;
-        }
-
-        .section .cards {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            align-items: stretch;
-            gap: 18px;
-        }
-
-        .section .card {
-            display: flex;
-            min-width: 0;
-            flex-direction: column;
-            gap: 18px;
-            padding: 24px;
-            border: 1px solid #e8edf5;
-            border-radius: 18px;
-            background: linear-gradient(160deg, #fff, #fbfcff);
-            box-shadow: 0 12px 30px rgba(13, 35, 75, .06);
-            transition: transform .2s, border-color .2s, box-shadow .2s;
-        }
-
-        .section .card:hover {
-            transform: translateY(-5px);
-            border-color: #d5e0f0;
-            box-shadow: 0 20px 42px rgba(13, 35, 75, .12);
-        }
-
-        .section .card .icon {
-            display: grid;
-            flex: 0 0 58px;
-            place-items: center;
-            width: 58px;
-            height: 58px;
-            border-radius: 16px;
-        }
-
-        .section .card .icon-emoji {
-            display: grid;
-            place-items: center;
-            font-size: 25px;
-        }
-
-        .section .card-text {
-            min-width: 0;
-        }
-
-        .section .card-text h2 {
-            color: var(--home-ink);
-            font-size: 14px;
-            line-height: 1.4;
-        }
-
-        .section .card-text p {
-            color: var(--home-muted);
-            font-size: 14px;
-            line-height: 1.75;
-            overflow-wrap: anywhere;
-        }
-
-        .cours-container {
-            display: grid;
-            max-width: 1200px;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            align-items: stretch;
-            gap: 22px;
-            margin: 0 auto;
-        }
-
-        .cours-card {
-            overflow: hidden;
-        }
-
-        .cours-card img {
-            width: 100%;
-            height: 220px;
-            max-width: none;
-            max-height: none;
-            padding: 14px;
-            background: linear-gradient(135deg, #eaf1fb, #f9fbfe);
-            object-fit: contain;
-        }
-
-        .cours-card:hover img {
-            transform: none;
-        }
-
-        @media (max-width: 1050px) {
-            .section .cards {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .cours-container {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-
-        header nav a.active {
-            background: rgba(255, 255, 255, .1);
-            box-shadow: inset 0 -2px 0 var(--home-gold);
-        }
-
-        .section-heading .section-eyebrow {
-            display: inline-flex;
-            align-items: center;
-            gap: 9px;
-            padding: 7px 12px;
-            border: 1px solid #e3eaf5;
-            border-radius: 999px;
-            background: #f5f8fd;
-        }
-
-        .section-heading .section-eyebrow::before {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--home-gold);
-            content: "";
-        }
-
-        .section-heading::after {
-            display: block;
-            width: 44px;
-            height: 3px;
-            margin: 21px auto 0;
-            border-radius: 3px;
-            background: var(--home-gold);
-            content: "";
-        }
-
-        a:focus-visible,
-        button:focus-visible {
-            outline: 3px solid var(--home-gold);
-            outline-offset: 4px;
-        }
-
-        @media (max-width: 700px) {
-            html {
-                scroll-padding-top: 72px;
-            }
-
-            #cours {
-                scroll-margin-top: 72px;
-            }
-
-            .section .cards {
-                grid-template-columns: 1fr;
-            }
-
-            .section .card {
-                flex-direction: row;
-                align-items: flex-start;
-                gap: 16px;
-                padding: 20px;
-            }
-
-            .section .card .icon {
-                flex-basis: 52px;
-                width: 52px;
-                height: 52px;
-            }
-
-            .section .card .icon-emoji {
-                font-size: 22px;
-            }
-
-            .cours-container {
-                grid-template-columns: 1fr;
-            }
-
-            .cours-card img {
-                height: 205px;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="css/site-navigation.css">
 
     <!-- Vérification Google Search Console -->
     <meta name="google-site-verification" content="D3sFD8GSCi9SB5Uic_Vf3CQM5GMksi5LXS2nmhe2hqg">
@@ -238,7 +56,7 @@
     <div class="header-inner">
 
         <div class="logo">
-            <a href="index.html"><img src="6026e96b-b829-48f0-ae0b-506f5b40e573.png" alt="IP Center Mali"></a>
+            <a href="index.html"><img src="logo.png" alt="IP Center Mali"></a>
         </div>
 
         <button class="mobile-menu-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span><span></span></button>
@@ -263,35 +81,41 @@
 
     <div class="hero-content">
 
-        <p class="hero-label">Centre de Formation Professionnelle & Informatique</p>
+        <p class="hero-label">Centre de formation professionnelle & informatique</p>
 
-        <h1>
-            IP CENTER <span>MALI</span>
-        </h1>
+        <h1><span class="hero-title-blue">Apprendre le numérique</span><br><span class="hero-title-orange">pour réussir demain</span></h1>
 
-        <p>
-            Des formations pratiques en bureautique, réseau informatique,
-            développement web et compétences numériques.
-        </p>
-
-        <div class="line"></div>
-
-        <p>
-            Nous formons aujourd’hui les compétences
-            de demain pour un monde numérique.
-        </p>
+        <p>Des formations pratiques en bureautique, réseaux, développement web et compétences numériques à Bamako.</p>
 
         <div class="hero-actions">
             <a href="#cours" class="btn">
-                Voir les cours
+                Découvrir nos formations <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </a>
 
-            <a href="inscription.html" class="btn secondary">
-                S'inscrire
+            <a href="formations.html" class="btn hero-formation-link">
+                Accéder à nos formations
+            </a>
+
+            <a href="contact.html" class="btn secondary">
+                Nous contacter
             </a>
         </div>
     </div>
 
+    <div class="hero-visual" aria-label="Étudiante en formation à IP Center Mali">
+        <div class="hero-visual-ring"></div>
+        <img src="Étudiant souriant au campus IP-Center Mali.png" alt="Étudiant souriant au campus IP-Center Mali" fetchpriority="high">
+        <div class="hero-stat hero-stat-courses"><span class="hero-stat-icon"><i class="fa-solid fa-laptop-code" aria-hidden="true"></i></span><span><strong>Formations pratiques</strong><small>Des compétences pour l’emploi</small></span></div>
+        <div class="hero-stat hero-stat-students"><span class="hero-stat-icon"><i class="fa-solid fa-user-graduate" aria-hidden="true"></i></span><span><strong>IP Center Mali</strong><small>Votre avenir commence ici</small></span></div>
+    </div>
+
+</section>
+
+<section class="home-benefits" aria-label="Les avantages IP Center Mali">
+    <div><span><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span>Formations pratiques</div>
+    <div><span><i class="fa-solid fa-award" aria-hidden="true"></i></span>Compétences certifiantes</div>
+    <div><span><i class="fa-solid fa-briefcase" aria-hidden="true"></i></span>Insertion professionnelle</div>
+    <div><span><i class="fa-solid fa-headset" aria-hidden="true"></i></span>Accompagnement personnalisé</div>
 </section>
 
 <!-- CARDS -->
@@ -311,7 +135,7 @@
         <div class="card">
 
             <div class="icon blue">
-                <span class="icon-emoji" aria-hidden="true">👁️</span>
+                <span class="icon-emoji" aria-hidden="true"><i class="fa-solid fa-eye"></i></span>
             </div>
 
             <div class="card-text">
@@ -338,7 +162,7 @@
         <div class="card">
 
             <div class="icon orange">
-                <span class="icon-emoji" aria-hidden="true">🎯</span>
+                <span class="icon-emoji" aria-hidden="true"><i class="fa-solid fa-handshake-angle"></i></span>
             </div>
 
             <div class="card-text">
@@ -364,7 +188,7 @@
         <div class="card">
 
             <div class="icon green">
-                <span class="icon-emoji" aria-hidden="true">📈</span>
+                <span class="icon-emoji" aria-hidden="true"><i class="fa-solid fa-bullseye"></i></span>
             </div>
 
             <div class="card-text">
@@ -391,7 +215,7 @@
         <div class="card">
 
             <div class="icon blue">
-                <span class="icon-emoji" aria-hidden="true">📍</span>
+                <span class="icon-emoji" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span>
             </div>
 
             <div class="card-text">
@@ -418,6 +242,18 @@
 
     </div>
 
+</section>
+
+<section class="students-section" aria-labelledby="students-title">
+    <div class="students-inner">
+        <p class="section-eyebrow">La communauté IP Center Mali</p>
+        <h2 id="students-title">Ensemble, construisons l’avenir</h2>
+        <p>Apprendre, partager et progresser : chaque étudiant fait partie de l’aventure IP Center Mali.</p>
+        <div class="students-gallery">
+            <img class="students-image" src="IP Center Mali Student Group.png" alt="Groupe d’étudiants devant IP Center Mali" loading="lazy">
+            <img class="students-image" src="Gemini_Generated_Image_48a6633f85eefaa6.jpeg" alt="Groupe d’étudiants recevant leurs attestations à IP Center Mali" loading="lazy">
+        </div>
+    </div>
 </section>
 
 <!-- COURS -->
@@ -524,9 +360,9 @@
 
 <!-- WHY -->
 
-<section class="why">
+<section class="why" aria-labelledby="why-title">
 
-    <h2>
+    <h2 id="why-title">
         Pourquoi choisir IP Center Mali ?
     </h2>
 
@@ -604,30 +440,19 @@
 
             <div class="socials">
 
-                <a href="https://www.facebook.com/ipcentermali" target="_blank" aria-label="Facebook IP Center Mali">
+                <a href="https://web.facebook.com/?_rdc=1&_rdr#" target="_blank" aria-label="Facebook IP Center Mali">
                     <i class="fab fa-facebook"></i>
                 </a>
 
-                <a href="https://www.instagram.com/ipcentermali" target="_blank" aria-label="Instagram IP Center Mali">
-                    <i class="fab fa-instagram"></i>
-                </a>
-
-                <a href="https://www.linkedin.com/company/ipcentermali" target="_blank" aria-label="LinkedIn IP Center Mali">
+                <a href="https://www.linkedin.com/feed/" target="_blank" aria-label="LinkedIn IP Center Mali">
                     <i class="fab fa-linkedin"></i>
                 </a>
 
-                <a href="https://www.youtube.com/channel/UCN7vC5JZ5X5X5X5X5X5X5X5" target="_blank" aria-label="YouTube IP Center Mali">
+                <a href="https://www.youtube.com/@IP-Center_Mali" target="_blank" aria-label="YouTube IP Center Mali">
                     <i class="fab fa-youtube"></i>
                 </a>
 
-            </div>
-            <div class="socials">
-
-                <a href="https://twitter.com/ipcentermali" target="_blank" aria-label="Twitter IP Center Mali">
-                    <i class="fab fa-twitter"></i>
-                </a>
-
-                <a href="https://www.tiktok.com/@ipcentermali" target="_blank" aria-label="TikTok IP Center Mali">
+                <a href="https://www.tiktok.com/@ipcenter.mali" target="_blank" aria-label="TikTok IP Center Mali">
                     <i class="fab fa-tiktok"></i>
                 </a>
 

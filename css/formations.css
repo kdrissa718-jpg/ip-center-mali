@@ -150,7 +150,15 @@ nav a.nav-login:hover {
    BANNIÈRE PRINCIPALE
 ========================================= */
 
-header h1 {
+.formations-hero {
+    width: 100%;
+    color: var(--blanc);
+    background:
+        linear-gradient(105deg, rgba(4, 27, 67, 0.86), rgba(5, 43, 101, 0.68)),
+        url("../Gemini_Generated_Image_cc7356aec74e4676.jpeg") center 44% / cover no-repeat;
+}
+
+.formations-hero h1 {
     position: relative;
     text-align: center;
     padding: 65px 20px 10px;
@@ -163,7 +171,7 @@ header h1 {
 
 /* Petite ligne orange */
 
-header h1::after {
+.formations-hero h1::after {
     content: "";
     display: block;
     width: 75px;
@@ -173,7 +181,7 @@ header h1::after {
     border-radius: 5px;
 }
 
-header > p {
+.formations-hero > p {
     text-align: center;
     padding: 12px 20px 60px;
     font-size: 18px;
@@ -445,12 +453,12 @@ main {
         padding: 9px 15px;
     }
 
-    header h1 {
+    .formations-hero h1 {
         padding-top: 45px;
         font-size: 32px;
     }
 
-    header > p {
+    .formations-hero > p {
         padding: 12px 20px 45px;
         font-size: 16px;
     }
@@ -485,7 +493,7 @@ main {
         font-size: 12px;
     }
 
-    header h1 {
+    .formations-hero h1 {
         font-size: 28px;
     }
 
@@ -823,6 +831,15 @@ main {
     .titre-categorie {
         font-size: 21px;
     }
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid var(--orange);
+    outline-offset: 3px;
 }
 
 /* RECHERCHE DES FORMATIONS */

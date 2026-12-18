@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Groupe d’étudiants IP Center Mali</title>
+  <desc id="desc">Illustration de trois étudiants souriants portant des t-shirts blancs marqués IP Center Mali.</desc>
+  <defs>
+    <linearGradient id="shirt" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#e7f0fb"/>
+    </linearGradient>
+    <linearGradient id="skinLeft" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#9d6044"/>
+      <stop offset="1" stop-color="#70402e"/>
+    </linearGradient>
+    <linearGradient id="skinCenter" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#bd805b"/>
+      <stop offset="1" stop-color="#875035"/>
+    </linearGradient>
+    <linearGradient id="skinRight" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#81503b"/>
+      <stop offset="1" stop-color="#573323"/>
+    </linearGradient>
+    <filter id="shadow" x="65" y="58" width="870" height="470" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="17"/>
+    </filter>
+  </defs>
+
+  <ellipse cx="500" cy="478" rx="395" ry="31" fill="#153c6d" fill-opacity=".12" filter="url(#shadow)"/>
+  <path d="M92 404c34-176 186-299 393-299 205 0 367 124 423 299-97 77-242 118-410 118-169 0-313-41-406-118Z" fill="#eaf3ff"/>
+  <circle cx="142" cy="178" r="13" fill="#f58200" fill-opacity=".75"/>
+  <circle cx="854" cy="151" r="9" fill="#087a3c" fill-opacity=".65"/>
+  <path d="m825 240 12 23 25 4-18 17 4 25-23-12-22 12 4-25-18-17 25-4 11-23Z" fill="#f58200" fill-opacity=".65"/>
+
+  <!-- Student on the left -->
+  <path d="M157 308c10-42 38-69 82-80h74c48 12 76 41 84 85l22 153c-82 31-183 31-264-2l2-156Z" fill="url(#shirt)" stroke="#d4e1f1" stroke-width="5"/>
+  <path d="M175 304c-26 19-40 50-42 92l-4 69" stroke="url(#skinLeft)" stroke-linecap="round" stroke-width="31"/>
+  <path d="M350 304c25 22 37 53 38 91l2 55" stroke="url(#skinLeft)" stroke-linecap="round" stroke-width="29"/>
+  <path d="M230 236h93v73c-22 22-68 23-93-1v-72Z" fill="url(#skinLeft)"/>
+  <path d="M212 167c-1-56 34-91 83-91 49 0 82 35 81 91l-6 63c-3 40-30 70-74 70-43 0-70-31-74-70l-10-63Z" fill="url(#skinLeft)"/>
+  <path d="M211 181c-18-69 17-120 78-123 68-4 102 39 89 111-28-1-57-15-77-38-16 29-48 49-90 50Z" fill="#211e27"/>
+  <circle cx="221" cy="160" r="31" fill="#211e27"/>
+  <circle cx="253" cy="111" r="33" fill="#302a34"/>
+  <circle cx="296" cy="91" r="33" fill="#302a34"/>
+  <circle cx="337" cy="109" r="32" fill="#302a34"/>
+  <circle cx="369" cy="151" r="29" fill="#211e27"/>
+  <path d="M246 198c9-7 19-7 28-1m52-1c9-6 19-5 27 2" stroke="#291f1d" stroke-linecap="round" stroke-width="5"/>
+  <circle cx="260" cy="210" r="4" fill="#171923"/>
+  <circle cx="339" cy="210" r="4" fill="#171923"/>
+  <path d="M279 245c15 13 34 13 49-1" stroke="#fff" stroke-linecap="round" stroke-width="10"/>
+  <rect x="202" y="344" width="86" height="43" rx="8" fill="#fff" fill-opacity=".9"/>
+  <text x="245" y="362" fill="#0755a4" font-family="Arial,sans-serif" font-size="12" font-weight="800" text-anchor="middle">IP <tspan fill="#f58200">Center</tspan></text>
+  <text x="245" y="379" fill="#087a3c" font-family="Arial,sans-serif" font-size="10" font-weight="800" letter-spacing="2" text-anchor="middle">MALI</text>
+
+  <!-- Student on the right -->
+  <path d="M613 309c9-43 39-70 84-81h75c46 12 73 42 81 86l19 151c-82 33-181 32-263-1l4-155Z" fill="url(#shirt)" stroke="#d4e1f1" stroke-width="5"/>
+  <path d="M629 305c-26 20-40 52-41 91l-3 68" stroke="url(#skinRight)" stroke-linecap="round" stroke-width="30"/>
+  <path d="M799 304c23 22 36 52 38 89l4 61" stroke="url(#skinRight)" stroke-linecap="round" stroke-width="29"/>
+  <path d="M677 235h91v75c-23 21-66 22-91-1v-74Z" fill="url(#skinRight)"/>
+  <path d="M660 165c-2-56 34-91 82-91 50 0 83 36 81 92l-6 65c-3 39-30 69-74 69-43 0-70-31-74-70l-9-65Z" fill="url(#skinRight)"/>
+  <path d="M655 180c-16-73 21-122 82-122 61 0 95 39 87 108-25-9-44-22-58-42-21 26-55 43-107 56Z" fill="#171923"/>
+  <circle cx="665" cy="160" r="30" fill="#171923"/>
+  <circle cx="698" cy="104" r="32" fill="#28232d"/>
+  <circle cx="741" cy="82" r="34" fill="#28232d"/>
+  <circle cx="781" cy="101" r="33" fill="#28232d"/>
+  <circle cx="811" cy="145" r="29" fill="#171923"/>
+  <path d="M696 198c9-7 20-7 28-1m52-1c9-6 19-5 27 2" stroke="#211b1a" stroke-linecap="round" stroke-width="5"/>
+  <circle cx="710" cy="210" r="4" fill="#171923"/>
+  <circle cx="788" cy="210" r="4" fill="#171923"/>
+  <path d="M728 245c15 13 35 13 50-1" stroke="#fff" stroke-linecap="round" stroke-width="10"/>
+  <rect x="695" y="345" width="86" height="43" rx="8" fill="#fff" fill-opacity=".9"/>
+  <text x="738" y="363" fill="#0755a4" font-family="Arial,sans-serif" font-size="12" font-weight="800" text-anchor="middle">IP <tspan fill="#f58200">Center</tspan></text>
+  <text x="738" y="380" fill="#087a3c" font-family="Arial,sans-serif" font-size="10" font-weight="800" letter-spacing="2" text-anchor="middle">MALI</text>
+
+  <!-- Student in front -->
+  <path d="M353 303c10-49 45-79 98-92h91c53 13 88 43 97 94l22 164c-101 39-230 40-332 0l24-166Z" fill="url(#shirt)" stroke="#c7d9ee" stroke-width="6"/>
+  <path d="M375 309c-31 22-48 61-48 107l1 48" stroke="url(#skinCenter)" stroke-linecap="round" stroke-width="34"/>
+  <path d="M619 308c30 24 45 60 46 106l2 48" stroke="url(#skinCenter)" stroke-linecap="round" stroke-width="34"/>
+  <path d="M427 222h140v93c-34 31-105 32-140-1v-92Z" fill="url(#skinCenter)"/>
+  <path d="M400 147c0-74 44-116 98-116 63 0 106 44 102 117l-7 81c-4 52-40 91-97 91-56 0-91-40-96-92l-4-81Z" fill="url(#skinCenter)"/>
+  <path d="M399 169c-15-84 29-138 101-138 72 0 115 51 98 139-22-7-43-25-58-51-26 29-72 47-141 50Z" fill="#211e27"/>
+  <circle cx="412" cy="138" r="34" fill="#211e27"/>
+  <circle cx="447" cy="88" r="35" fill="#302a34"/>
+  <circle cx="494" cy="66" r="36" fill="#302a34"/>
+  <circle cx="541" cy="87" r="35" fill="#302a34"/>
+  <circle cx="581" cy="131" r="33" fill="#211e27"/>
+  <path d="M445 186c11-8 23-8 33-1m65-1c10-7 22-6 32 2" stroke="#281d1c" stroke-linecap="round" stroke-width="6"/>
+  <circle cx="462" cy="199" r="5" fill="#171923"/>
+  <circle cx="553" cy="199" r="5" fill="#171923"/>
+  <path d="M477 244c19 17 45 17 64-1" stroke="#fff" stroke-linecap="round" stroke-width="13"/>
+  <rect x="440" y="353" width="116" height="58" rx="10" fill="#fff" fill-opacity=".95"/>
+  <text x="498" y="376" fill="#0755a4" font-family="Arial,sans-serif" font-size="17" font-weight="800" text-anchor="middle">IP <tspan fill="#f58200">Center</tspan></text>
+  <text x="498" y="399" fill="#087a3c" font-family="Arial,sans-serif" font-size="13" font-weight="800" letter-spacing="3" text-anchor="middle">MALI</text>
+
+  <path d="M444 303c26 21 81 21 109 0" stroke="#d1dfef" stroke-linecap="round" stroke-width="6"/>
+</svg>

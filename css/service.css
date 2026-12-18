@@ -24,7 +24,7 @@
     padding: clamp(72px, 9vw, 118px) 20px clamp(68px, 8vw, 100px);
     background:
         linear-gradient(105deg, rgba(4, 27, 67, 0.96) 0%, rgba(5, 43, 101, 0.88) 54%, rgba(8, 57, 123, 0.76) 100%),
-        url("../photo.jpg") center 44% / cover no-repeat,
+        url("../Gemini_Generated_Image_cc7356aec74e4676.jpeg") center 44% / cover no-repeat,
         var(--service-blue);
     color: #fff;
 }

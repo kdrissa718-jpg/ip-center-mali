@@ -296,6 +296,10 @@ body {
     text-decoration: none;
 }
 
+.certificate-download {
+    margin: 12px 8px 0;
+}
+
 @media (max-width: 760px) {
     .learning-header {
         min-height: 66px;
@@ -325,4 +329,13 @@ body {
     .lesson-list {
         grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     }
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid var(--learning-orange);
+    outline-offset: 3px;
 }

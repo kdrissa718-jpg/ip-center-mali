@@ -17,14 +17,19 @@ body.login-page {
 }
 
 .login-copy {
-    padding: 40px 0;
+    overflow: hidden;
+    padding: 40px;
+    border-radius: 24px;
+    background:
+        linear-gradient(180deg, rgba(0, 43, 107, 0.82), rgba(0, 74, 173, 0.84)),
+        url("../Gemini_Generated_Image_41f220788c3f57bc.jpeg") center/cover no-repeat;
 }
 
 .login-copy span {
     display       : inline-flex;
     align-items   : center;
     gap           : 10px;
-    color         : #2563eb;
+    color         : #eaf3ff;
     font-weight   : 800;
     margin-bottom : 18px;
     text-transform: uppercase;
@@ -34,12 +39,12 @@ body.login-page {
 .login-copy h1 {
     font-size    : clamp(2.25rem, 4vw, 3.5rem);
     line-height  : 1.05;
-    color        : #10203a;
+    color        : #fff;
     margin-bottom: 20px;
 }
 
 .login-copy p {
-    color        : #44576f;
+    color        : rgba(255, 255, 255, 0.9);
     font-size    : 1.05rem;
     line-height  : 1.8;
     max-width    : 560px;

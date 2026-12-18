@@ -199,6 +199,11 @@ body[data-required-role="student"] {
     line-height: 1.65;
 }
 
+.dashboard-welcome .student-identifier {
+    color: #fff;
+    font-weight: 750;
+}
+
 .welcome-actions {
     display: flex;
     flex-wrap: wrap;

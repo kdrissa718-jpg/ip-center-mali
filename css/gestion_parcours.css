@@ -88,6 +88,16 @@ body {
     gap: 9px;
 }
 
+.lesson-position-field {
+    display: grid;
+    gap: 7px;
+}
+
+.lesson-position-field small {
+    color: var(--management-muted);
+    line-height: 1.4;
+}
+
 .management-card label,
 .correct-answer-label {
     color: var(--management-blue);
@@ -119,7 +129,9 @@ body {
 }
 
 .management-button,
-.delete-item {
+.delete-item,
+.edit-item,
+.secondary-item {
     justify-self: start;
     padding: 10px 15px;
     border: 0;
@@ -132,9 +144,31 @@ body {
 }
 
 .management-button:disabled,
-.delete-item:disabled {
+.delete-item:disabled,
+.edit-item:disabled,
+.secondary-item:disabled {
     opacity: 0.65;
     cursor: wait;
+}
+
+.management-item-actions,
+.managed-item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.edit-item {
+    padding: 6px 10px;
+    background: #1d4ed8;
+    font-size: 0.85rem;
+}
+
+.secondary-item {
+    padding: 6px 10px;
+    background: #64748b;
+    font-size: 0.85rem;
 }
 
 #choiceFields[hidden] {
@@ -202,6 +236,10 @@ body {
     overflow-wrap: anywhere;
 }
 
+.managed-question > span {
+    margin-right: 8px;
+}
+
 .student-answer {
     overflow-wrap: anywhere;
 }
@@ -248,4 +286,13 @@ body {
     .management-card {
         padding: 17px;
     }
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid var(--management-orange);
+    outline-offset: 3px;
 }

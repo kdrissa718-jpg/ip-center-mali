@@ -11,6 +11,7 @@ let questionsByLesson = new Map();
 let progressByLesson = new Map();
 let activeLessonId = null;
 let currentStudentId = null;
+let currentStudentNumber = null;
 let adminPreview = false;
 
 function setLearningFeedback(message, isError = false) {
@@ -197,12 +198,48 @@ function renderActiveLesson() {
         finish.className = "course-complete";
         finish.appendChild(createTextElement("h2", "Formation terminée !"));
         finish.appendChild(createTextElement("p", "Toutes les étapes ont été validées."));
+        if (!adminPreview) {
+            finish.appendChild(createTextElement(
+                "p",
+                `Votre identifiant apprenant : ${currentStudentNumber}`
+            ));
+            const certificateButton = createTextElement(
+                "button",
+                "Télécharger mon attestation PDF",
+                "submit-lesson certificate-download"
+            );
+            certificateButton.type = "button";
+            certificateButton.addEventListener("click", () => downloadFormationCertificate(certificateButton));
+            finish.appendChild(certificateButton);
+        }
         const dashboardLink = document.createElement("a");
         dashboardLink.className = "submit-lesson finish-link";
         dashboardLink.href = "dashboard_etudient.html";
         dashboardLink.textContent = "Retour au tableau de bord";
         finish.appendChild(dashboardLink);
         lessonPanel.appendChild(finish);
+    }
+}
+
+async function downloadFormationCertificate(button) {
+    button.disabled = true;
+    setLearningFeedback("Préparation de votre attestation...");
+    try {
+        const { data: certificate, error } = await window.supabaseClient.rpc(
+            "issue_formation_certificate",
+            { p_formation_id: formationId }
+        );
+        if (error) throw error;
+        await window.downloadFormationCertificatePdf(certificate);
+        setLearningFeedback(`Attestation ${certificate.certificate_number} téléchargée.`);
+    } catch (error) {
+        console.error("Téléchargement de l’attestation impossible :", error);
+        setLearningFeedback(
+            error.message || "Impossible de préparer l’attestation. Réessayez.",
+            true
+        );
+    } finally {
+        button.disabled = false;
     }
 }
 
@@ -291,7 +328,7 @@ async function loadLearningPath() {
         { data: formation, error: formationError },
         { data: access, error: accessError }
     ] = await Promise.all([
-        client.from("profiles").select("role, status").eq("id", user.id).maybeSingle(),
+        client.from("profiles").select("role, status, student_number").eq("id", user.id).maybeSingle(),
         client.from("formations").select("id, title, description, is_open")
             .eq("id", formationId).maybeSingle(),
         client.from("student_formation_access").select("formation_id")
@@ -301,6 +338,7 @@ async function loadLearningPath() {
     if (formationError) throw formationError;
     if (accessError) throw accessError;
     const role = user.app_metadata?.role === "admin" ? "admin" : profile?.role;
+    currentStudentNumber = profile?.student_number || null;
     adminPreview = previewRequested && profile?.status === "Actif" && role === "admin";
     if (adminPreview) {
         currentStudentId = null;

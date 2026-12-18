@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vérification d’attestation - IP Center Mali</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/verification-attestation.css">
+</head>
+<body class="verification-body">
+<main class="verify-page">
+    <a class="verify-back" href="dashboard_admin.html"><i class="fas fa-arrow-left"></i> Retour au dashboard</a>
+    <article class="verify-card">
+        <p class="eyebrow">Authenticité IP Center Mali</p>
+        <h1>Vérifier une attestation</h1>
+        <p>Saisissez le numéro figurant sur l’attestation, par exemple <strong>IPCM-AT-000123</strong>.</p>
+
+        <form class="verify-form" id="certificateVerifyForm">
+            <input id="certificateVerifyNumber" type="text" required maxlength="100"
+                   placeholder="IPCM-AT-000123" autocomplete="off">
+            <button type="submit">Vérifier</button>
+        </form>
+        <div id="certificateVerifyResult" class="verify-result" hidden aria-live="polite"></div>
+    </article>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/scriptsupabase.js"></script>
+<script src="js/verification-attestation.js"></script>
+</body>
+</html>

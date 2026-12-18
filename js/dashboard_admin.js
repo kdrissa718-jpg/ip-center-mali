@@ -350,7 +350,7 @@ async function loadUsersFromSupabase() {
 
     const { data, error } = await client
         .from("profiles")
-        .select("id, full_name, email, role, status, teacher_approved")
+        .select("id, full_name, email, role, status, teacher_approved, student_number")
         .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -361,6 +361,7 @@ async function loadUsersFromSupabase() {
         email: String(profile.email || "").trim().toLowerCase(),
         role: profile.role,
         status: profile.status,
+        studentNumber: profile.student_number || null,
         teacherApproved: profile.teacher_approved === true
     }));
 }
@@ -2097,6 +2098,183 @@ function renderActivity() {
 }
 
 /* =========================================================
+   GESTION DES ATTESTATIONS
+   ========================================================= */
+
+function setCertificateAwardFeedback(message, isError = false) {
+    const element = document.getElementById("certificateAwardFeedback");
+    if (!element) return;
+    element.textContent = message;
+    element.style.color = isError ? "#b91c1c" : "#166534";
+}
+
+function populateCertificateRecipients() {
+    const select = document.getElementById("certificateInternalStudent");
+    if (!select) return;
+    select.replaceChildren(new Option("Choisir un apprenant", ""));
+    users.filter((user) => user.role === "student").forEach((user) => {
+        select.appendChild(new Option(
+            `${user.name}${user.studentNumber ? ` — ${user.studentNumber}` : ""}`,
+            user.id
+        ));
+    });
+}
+
+function populateCertificateFormations() {
+    const select = document.getElementById("certificateFormationId");
+    if (!select) return;
+    select.replaceChildren(new Option("Aucune formation enregistrée", ""));
+    formations.forEach((formation) => {
+        select.appendChild(new Option(
+            formation.title || formation.titre || "Formation",
+            formation.id
+        ));
+    });
+}
+
+function formatCertificateDate(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+        ? "Date inconnue"
+        : date.toLocaleDateString("fr-FR", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "Africa/Bamako"
+        });
+}
+
+async function loadAdminCertificates() {
+    const client = getSupabaseClient();
+    const container = document.getElementById("adminCertificatesList");
+    if (!client || !container) return;
+
+    container.textContent = "Chargement des attestations...";
+    const { data, error } = await client.rpc("admin_list_formation_certificates");
+    if (error) throw error;
+
+    const certificates = Array.isArray(data) ? data : [];
+    if (!certificates.length) {
+        container.textContent = "Aucune attestation attribuée.";
+        return;
+    }
+
+    container.replaceChildren();
+    certificates.forEach((certificate) => {
+        const item = document.createElement("article");
+        item.className = "student-course-access-item";
+        const details = document.createElement("div");
+        details.innerHTML =
+            `<strong>${escapeHtml(certificate.student_name)}</strong>` +
+            `<small>${escapeHtml(certificate.formation_title)} · ${escapeHtml(certificate.certificate_number)}</small>` +
+            `<small>${certificate.certificate_type === "external" ? "Externe" : "Interne"} · ${escapeHtml(certificate.student_number)} · ${formatCertificateDate(certificate.issued_at)}</small>`;
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        const download = document.createElement("button");
+        download.type = "button";
+        download.className = "primary-btn";
+        download.innerHTML = '<i class="fas fa-download"></i> Télécharger';
+        download.addEventListener("click", async () => {
+            download.disabled = true;
+            try {
+                await window.downloadFormationCertificatePdf(certificate);
+            } catch (error) {
+                alert(error.message || "Impossible de générer l’attestation.");
+            } finally {
+                download.disabled = false;
+            }
+        });
+        actions.appendChild(download);
+        item.append(details, actions);
+        container.appendChild(item);
+    });
+}
+
+function bindCertificateTools() {
+    const recipientType = document.getElementById("certificateRecipientType");
+    const internalFields = document.getElementById("internalCertificateFields");
+    const externalFields = document.getElementById("externalCertificateFields");
+    const internalStudent = document.getElementById("certificateInternalStudent");
+    const externalName = document.getElementById("certificateExternalName");
+    const form = document.getElementById("certificateAwardForm");
+
+    recipientType?.addEventListener("change", () => {
+        const external = recipientType.value === "external";
+        internalFields.hidden = external;
+        externalFields.hidden = !external;
+        internalStudent.required = !external;
+        externalName.required = external;
+    });
+
+    document.getElementById("refreshCertificatesBtn")
+        ?.addEventListener("click", () => {
+            loadAdminCertificates().catch((error) => {
+                console.error("Chargement des attestations impossible :", error);
+                setCertificateAwardFeedback(
+                    error.message || "Impossible de charger les attestations.",
+                    true
+                );
+            });
+        });
+
+    form?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const client = getSupabaseClient();
+        if (!client) return setCertificateAwardFeedback("Connexion Supabase indisponible.", true);
+
+        const external = recipientType.value === "external";
+        const recipientName = external
+            ? document.getElementById("certificateExternalName").value.trim()
+            : "";
+        const formationTitle = document.getElementById("certificateFormationTitle").value.trim();
+        if (!formationTitle) {
+            setCertificateAwardFeedback("Le titre de la formation est obligatoire.", true);
+            return;
+        }
+        if (!external && !internalStudent.value) {
+            setCertificateAwardFeedback("Sélectionnez un apprenant interne.", true);
+            return;
+        }
+        if (external && !recipientName) {
+            setCertificateAwardFeedback("Saisissez le nom de l’apprenant externe.", true);
+            return;
+        }
+
+        const button = document.getElementById("awardCertificateBtn");
+        button.disabled = true;
+        setCertificateAwardFeedback("Attribution de l’attestation...");
+
+        try {
+            const { data, error } = await client.rpc("admin_award_formation_certificate", {
+                p_recipient_name: external
+                    ? recipientName
+                    : users.find((user) => user.id === internalStudent.value)?.name || "Apprenant",
+                p_formation_title: formationTitle,
+                p_formation_id: document.getElementById("certificateFormationId").value || null,
+                p_student_id: external ? null : internalStudent.value,
+                p_student_number: null,
+                p_recipient_email: external
+                    ? document.getElementById("certificateExternalEmail").value.trim() || null
+                    : null
+            });
+            if (error) throw error;
+            setCertificateAwardFeedback(
+                `Attestation attribuée : ${data.certificate_number}`
+            );
+            await loadAdminCertificates();
+        } catch (error) {
+            console.error("Attribution d’attestation impossible :", error);
+            setCertificateAwardFeedback(
+                error.message || "Impossible d’attribuer l’attestation.",
+                true
+            );
+        } finally {
+            button.disabled = false;
+        }
+    });
+}
+
+/* =========================================================
    INITIALISATION
    ========================================================= */
 
@@ -2106,6 +2284,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     bindUserTools();
     bindSettings();
     bindFormations();
+    bindCertificateTools();
     document.getElementById("refreshStudentQuestionsAdmin")
         ?.addEventListener("click", async (event) => {
             const button = event.currentTarget;
@@ -2160,6 +2339,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     ];
     const results = await Promise.allSettled(loaders);
     renderAll();
+    populateCertificateRecipients();
+    populateCertificateFormations();
+    loadAdminCertificates().catch((error) => {
+        console.error("Chargement des attestations impossible :", error);
+        setCertificateAwardFeedback(
+            error.message || "Impossible de charger les attestations.",
+            true
+        );
+    });
 
     const errorTargets = [
         { index: 0, id: "usersTable", message: "Impossible de charger les utilisateurs depuis Supabase." },

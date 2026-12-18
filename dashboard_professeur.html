@@ -80,17 +80,19 @@
                     </div>
 
                     <label for="courseCategory">Catégorie de la formation *</label>
-                    <select id="courseCategory" name="categorie" required>
-                        <option value="">Choisir une catégorie</option>
-                        <option value="Réseau informatique">Réseau informatique</option>
-                        <option value="Programmation informatique">Programmation informatique</option>
-                        <option value="Maintenance informatique">Maintenance informatique</option>
-                        <option value="Pack Office">Pack Office</option>
-                        <option value="Intelligence artificielle">Intelligence artificielle</option>
-                        <option value="Caméra de surveillance">Caméra de surveillance</option>
-                        <option value="Robotique">Robotique</option>
-                        <option value="Autres cours">Autres cours</option>
-                    </select>
+                    <input id="courseCategory" name="categorie" type="text"
+                           list="courseCategories" required maxlength="100"
+                           placeholder="Choisir ou saisir une catégorie">
+                    <datalist id="courseCategories">
+                        <option value="Réseau informatique">
+                        <option value="Programmation informatique">
+                        <option value="Maintenance informatique">
+                        <option value="Pack Office">
+                        <option value="Intelligence artificielle">
+                        <option value="Caméra de surveillance">
+                        <option value="Robotique">
+                        <option value="Autres cours">
+                    </datalist>
 
                     <label>
                         Nom du professeur

@@ -30,7 +30,11 @@ async function verifyDashboardAccess() {
         const user = data?.user;
 
         if (error || !user) {
-            window.location.replace("login.html");
+            window.location.replace(
+                requiredRole === "admin"
+                    ? "login.html?next=dashboard_admin.html"
+                    : "login.html"
+            );
             return;
         }
 
