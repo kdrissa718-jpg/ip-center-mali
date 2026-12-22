@@ -75,6 +75,22 @@ function getSupabaseClient() {
     return window.supabaseClient || null;
 }
 
+async function getFunctionErrorMessage(error) {
+    const fallbackMessage = error?.message || "Erreur inconnue de la fonction.";
+    const response = error?.context;
+    if (!response || typeof response.clone !== "function") return fallbackMessage;
+
+    try {
+        const body = await response.clone().json();
+        return typeof body?.error === "string" && body.error
+            ? body.error
+            : fallbackMessage;
+    } catch (parseError) {
+        console.error("Lecture du détail de l’erreur Edge Function impossible :", parseError);
+        return fallbackMessage;
+    }
+}
+
 function showElement(id, visible) {
     const element = document.getElementById(id);
     if (element) element.hidden = !visible;
@@ -350,7 +366,7 @@ async function loadUsersFromSupabase() {
 
     const { data, error } = await client
         .from("profiles")
-        .select("id, full_name, email, role, status, teacher_approved, student_number")
+        .select("id, full_name, email, phone, role, status, teacher_approved, student_number")
         .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -359,6 +375,7 @@ async function loadUsersFromSupabase() {
         id: profile.id,
         name: profile.full_name || "Utilisateur",
         email: String(profile.email || "").trim().toLowerCase(),
+        phone: profile.phone || "",
         role: profile.role,
         status: profile.status,
         studentNumber: profile.student_number || null,
@@ -543,6 +560,18 @@ function bindUserTools() {
                 });
             }
 
+            if (button.dataset.userAction === "delete") {
+                button.disabled = true;
+                deleteUser(id)
+                    .catch((error) => {
+                        console.error("Suppression de l’utilisateur impossible :", error);
+                        alert(error.message || "Impossible de supprimer le compte.");
+                    })
+                    .finally(() => {
+                        if (button.isConnected) button.disabled = false;
+                    });
+            }
+
             if (button.dataset.userAction === "teacher-approval") {
                 const teacherApproved = button.dataset.teacherApproved === "true";
                 button.disabled = true;
@@ -581,6 +610,9 @@ function bindUserTools() {
                 document.getElementById("modalEmail")
                     ?.value.trim().toLowerCase() || "";
 
+            const phone =
+                document.getElementById("modalPhone")?.value.trim() || "";
+
             const role =
                 document.getElementById("modalRole")?.value || "student";
 
@@ -589,6 +621,16 @@ function bindUserTools() {
 
             if (!name || !email) {
                 alert("Le nom et l'adresse e-mail sont obligatoires.");
+                return;
+            }
+
+            if (!phone) {
+                alert("Le numéro de téléphone est obligatoire.");
+                return;
+            }
+
+            if (phone.length > 40) {
+                alert("Le numéro de téléphone ne peut pas dépasser 40 caractères.");
                 return;
             }
 
@@ -622,6 +664,7 @@ function bindUserTools() {
                         id: editingUserId,
                         name,
                         email,
+                        phone,
                         role,
                         status
                     }
@@ -648,6 +691,7 @@ function openUserModal(user = null) {
 
     setInputValue("modalName", user?.name || "");
     setInputValue("modalEmail", user?.email || "");
+    setInputValue("modalPhone", user?.phone || "");
     setInputValue("modalRole", user?.role || "student");
     setInputValue("modalStatus", user?.status || "Actif");
     const emailInput = document.getElementById("modalEmail");
@@ -688,6 +732,27 @@ async function toggleBlockUser(id) {
         }
     });
     if (error) throw error;
+
+    await loadUsersFromSupabase();
+    renderAll();
+}
+
+async function deleteUser(id) {
+    const user = users.find((item) => String(item.id) === String(id));
+    if (!user) throw new Error("Utilisateur introuvable.");
+
+    const confirmed = window.confirm(
+        `Supprimer définitivement le compte de ${user.name} (${user.email}) ? Cette action est irréversible.`
+    );
+    if (!confirmed) return;
+
+    const client = getSupabaseClient();
+    if (!client) throw new Error("Client Supabase indisponible.");
+
+    const { error } = await client.functions.invoke("admin-users", {
+        body: { action: "delete", id: user.id }
+    });
+    if (error) throw new Error(await getFunctionErrorMessage(error));
 
     await loadUsersFromSupabase();
     renderAll();
@@ -1758,7 +1823,7 @@ function renderUsers() {
             role === "all" || user.role === role;
 
         const haystack =
-            `${user.name} ${user.email} ${user.role}`.toLowerCase();
+            `${user.name} ${user.email} ${user.phone} ${user.role}`.toLowerCase();
 
         return matchesRole && haystack.includes(search);
     });
@@ -1766,7 +1831,7 @@ function renderUsers() {
     if (filtered.length === 0) {
         table.innerHTML = `
             <tr>
-                <td colspan="5">
+                <td colspan="6">
                     Aucun utilisateur dans cette liste.
                 </td>
             </tr>
@@ -1796,6 +1861,7 @@ function renderUsers() {
             <tr>
                 <td>${escapeHtml(user.name)}</td>
                 <td>${escapeHtml(user.email)}</td>
+                <td>${user.phone ? escapeHtml(user.phone) : "Non renseigné"}</td>
 
                 <td>
                     <span class="badge ${escapeHtml(user.role)}">
@@ -1829,6 +1895,16 @@ function renderUsers() {
                             data-user-id="${escapeHtml(user.id)}"
                         >
                             <i class="fas fa-ban"></i>
+                        </button>
+                        <button
+                            class="icon-btn danger"
+                            type="button"
+                            title="Supprimer définitivement"
+                            aria-label="Supprimer définitivement le compte de ${escapeHtml(user.name)}"
+                            data-user-action="delete"
+                            data-user-id="${escapeHtml(user.id)}"
+                        >
+                            <i class="fas fa-trash"></i>
                         </button>
                     </div>
                 </td>

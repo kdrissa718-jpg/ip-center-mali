@@ -42,6 +42,9 @@
                     <textarea id="lessonContent" name="content" rows="7" maxlength="15000" required></textarea>
                     <label for="lessonVideo">Lien vidéo (facultatif)</label>
                     <input id="lessonVideo" name="video_url" type="url" placeholder="https://...">
+                    <label for="lessonVideoFile">Téléverser une vidéo depuis l’ordinateur (facultatif)</label>
+                    <input id="lessonVideoFile" name="video_file" type="file" accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime">
+                    <small class="upload-help">MP4, WebM ou MOV. Taille maximale : 100 Mo.</small>
                     <div class="management-item-actions">
                         <button id="saveLessonButton" class="management-button" type="submit">Ajouter l’étape</button>
                         <button id="cancelLessonEditButton" class="secondary-item" type="button" hidden>Annuler la modification</button>

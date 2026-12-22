@@ -132,7 +132,7 @@ alter table public.formation_lesson_progress
 alter table public.formation_lesson_progress
     add column if not exists correction text;
 alter table public.formation_lesson_progress
-    add column if not exists graded_by uuid references auth.users(id);
+    add column if not exists graded_by uuid references auth.users(id) on delete set null;
 alter table public.formation_lesson_progress
     add column if not exists graded_at timestamptz;
 

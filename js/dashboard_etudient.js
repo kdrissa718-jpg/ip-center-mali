@@ -778,13 +778,6 @@ async function logout(event) {
             const { data: formations, error } = await client.from('formations').select('*');
             if (error) throw error;
 
-            const playlists = window.ModalitePlaylist
-                ? await window.ModalitePlaylist.load(formations || [], client)
-                : new Map();
-            (formations || []).forEach((formation) => {
-                formation.playlist = playlists.get(String(formation.id)) || { courses: [], lessons: [] };
-            });
-
             formationsCatalogue.clear();
             (formations || []).forEach((formation) => {
                 formationsCatalogue.set(String(formation.id), formation);
@@ -856,11 +849,6 @@ async function logout(event) {
                         blocDescription.append(description, navigation);
                         carte.appendChild(blocDescription);
                         initialiserNavigationDescription(blocDescription);
-                    }
-                    if (window.ModalitePlaylist) {
-                        const playlist = document.createElement('div');
-                        playlist.innerHTML = window.ModalitePlaylist.render(formation, { student: true });
-                        carte.appendChild(playlist);
                     }
                     const prix = document.createElement('p');
                     prix.className = 'dashboard-formation-price';
@@ -1086,16 +1074,6 @@ async function logout(event) {
 
         document.addEventListener('DOMContentLoaded', async function () {
             document.addEventListener('click', (event) => {
-                const playlistLink = event.target.closest('[data-playlist-formation]');
-                if (playlistLink) {
-                    event.preventDefault();
-                    ouvrirFormation(playlistLink.dataset.playlistFormation, playlistLink.dataset.playlistLesson)
-                        .catch((error) => {
-                            console.error('Ouverture de la leçon impossible :', error);
-                            alert(error.message || 'Impossible d’ouvrir cette leçon.');
-                        });
-                    return;
-                }
                 const actionButton = event.target.closest('[data-action]');
                 if (!actionButton) return;
 

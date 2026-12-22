@@ -9,116 +9,98 @@
             .replace(/^_+|_+$/g, "");
     }
 
-    async function loadPng(path) {
-        const response = await fetch(path);
-        if (!response.ok) throw new Error(`Impossible de charger l’image ${path}.`);
-        const blob = await response.blob();
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = () => reject(new Error(`Impossible de lire l’image ${path}.`));
-            reader.readAsDataURL(blob);
-        });
-    }
-
-    function fitFontSize(pdf, text, maxWidth, startingSize) {
-        let size = startingSize;
-        pdf.setFontSize(size);
-        while (pdf.getTextWidth(text) > maxWidth && size > 14) {
-            size -= 1;
-            pdf.setFontSize(size);
-        }
-        return size;
-    }
-
     window.downloadFormationCertificatePdf = async function (certificate) {
-        const JsPDF = window.jspdf && window.jspdf.jsPDF;
-        if (!JsPDF) throw new Error("Le générateur PDF est indisponible. Rechargez la page.");
+        const PDFLib = window.PDFLib;
+        if (!PDFLib) throw new Error("Le générateur PDF est indisponible. Rechargez la page.");
         if (!certificate || !certificate.certificate_number || !certificate.student_number) {
             throw new Error("Les informations de l’attestation sont incomplètes.");
         }
-
-        const [logo, stamp, signature] = await Promise.all([
-            loadPng("assets/certificates/logo.png"),
-            loadPng("assets/certificates/cachet-crop.png"),
-            loadPng("assets/certificates/signature.png")
-        ]);
-        const pdf = new JsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-        const pageWidth = pdf.internal.pageSize.getWidth();
-        const pageHeight = pdf.internal.pageSize.getHeight();
-        const center = pageWidth / 2;
         const issuedAt = new Date(certificate.issued_at);
         const issueDate = Number.isNaN(issuedAt.getTime())
             ? new Date().toLocaleDateString("fr-FR")
             : issuedAt.toLocaleDateString("fr-FR", {
-                day: "numeric",
-                month: "long",
+                day: "2-digit",
+                month: "2-digit",
                 year: "numeric",
                 timeZone: "Africa/Bamako"
             });
-        const studentName = String(certificate.student_name || "Apprenant");
-        const formationTitle = String(certificate.formation_title || "Formation");
+        const studentName = String(certificate.student_name || "").trim();
+        const formationTitle = String(certificate.formation_title || "").trim();
+        if (!studentName || !formationTitle) {
+            throw new Error("Le nom de l’apprenant et le module sont obligatoires pour générer l’attestation.");
+        }
 
-        pdf.setFillColor(255, 253, 247);
-        pdf.rect(0, 0, pageWidth, pageHeight, "F");
-        pdf.setDrawColor(9, 43, 89);
-        pdf.setLineWidth(1.2);
-        pdf.roundedRect(8, 8, pageWidth - 16, pageHeight - 16, 3, 3, "S");
-        pdf.setDrawColor(245, 158, 11);
-        pdf.setLineWidth(0.45);
-        pdf.roundedRect(11, 11, pageWidth - 22, pageHeight - 22, 2, 2, "S");
+        const response = await fetch("assets/certificates/karamoko-plan.pdf");
+        if (!response.ok) throw new Error("Le plan d’attestation est introuvable.");
+        const templateBytes = await response.arrayBuffer();
+        const pdf = await PDFLib.PDFDocument.load(templateBytes);
+        const page = pdf.getPages()[0];
+        const { height } = page.getSize();
+        const helveticaBold = await pdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
+        const helvetica = await pdf.embedFont(PDFLib.StandardFonts.Helvetica);
 
-        pdf.addImage(logo, "PNG", 20, 17, 34, 34);
-        pdf.setTextColor(9, 43, 89);
-        pdf.setFont("times", "bold");
-        pdf.setFontSize(23);
-        pdf.text("ATTESTATION DE RÉUSSITE", center, 35, { align: "center" });
-        pdf.setDrawColor(245, 158, 11);
-        pdf.setLineWidth(0.8);
-        pdf.line(85, 42, pageWidth - 85, 42);
+        const white = PDFLib.rgb(1, 1, 1);
+        const orange = PDFLib.rgb(1, 0.42, 0.05);
+        const green = PDFLib.rgb(0.05, 0.48, 0.16);
+        const black = PDFLib.rgb(0.08, 0.08, 0.08);
 
-        pdf.setFont("times", "normal");
-        pdf.setFontSize(15);
-        pdf.text("IP Center Mali certifie que", center, 57, { align: "center" });
-        pdf.setFont("times", "bold");
-        fitFontSize(pdf, studentName.toUpperCase(), pageWidth - 70, 25);
-        pdf.text(studentName.toUpperCase(), center, 76, { align: "center" });
+        page.drawRectangle({ x: 250, y: height - 259, width: 350, height: 31, color: white });
+        page.drawRectangle({ x: 278, y: height - 318, width: 288, height: 25, color: white });
+        page.drawRectangle({ x: 350, y: height - 335, width: 145, height: 20, color: white });
+        page.drawRectangle({ x: 560, y: height - 380, width: 180, height: 18, color: white });
 
-        pdf.setFont("times", "normal");
-        pdf.setFontSize(14);
-        pdf.text("a suivi et validé avec succès l’ensemble des étapes de la formation", center, 92, {
-            align: "center"
+        function centeredText(text, font, size, y, color) {
+            let fittedSize = size;
+            let textWidth = font.widthOfTextAtSize(text, fittedSize);
+            while (textWidth > 520 && fittedSize > 10) {
+                fittedSize -= 1;
+                textWidth = font.widthOfTextAtSize(text, fittedSize);
+            }
+            page.drawText(text, {
+                x: (842 - textWidth) / 2,
+                y,
+                size: fittedSize,
+                font,
+                color
+            });
+        }
+
+        centeredText(`M.  ${studentName.toUpperCase()}`, helveticaBold, 22, height - 254, orange);
+        centeredText(`« ${formationTitle} »`, helveticaBold, 16, height - 311, green);
+
+        page.drawText(`Fait à Bamako, le ${issueDate}`, {
+            x: 568,
+            y: height - 378,
+            size: 10,
+            font: helveticaBold,
+            color: black
         });
-        pdf.setFont("times", "bold");
-        fitFontSize(pdf, formationTitle, pageWidth - 60, 21);
-        pdf.text(formationTitle, center, 108, { align: "center" });
-
-        pdf.setFont("times", "normal");
-        pdf.setFontSize(11);
-        pdf.setTextColor(51, 65, 85);
-        pdf.text(`Identifiant apprenant : ${certificate.student_number}`, center, 123, {
-            align: "center"
+        page.drawText(`N° apprenant : ${certificate.student_number}`, {
+            x: 24,
+            y: 100,
+            size: 8,
+            font: helvetica,
+            color: PDFLib.rgb(0.04, 0.17, 0.35)
         });
-        pdf.text(`N° d’attestation : ${certificate.certificate_number}`, center, 130, {
-            align: "center"
-        });
-        pdf.text(`Fait à Bamako, le ${issueDate}`, center, 141, { align: "center" });
-
-        pdf.setTextColor(9, 43, 89);
-        pdf.setFont("times", "italic");
-        pdf.setFontSize(18);
-        pdf.text("La Direction", 77, 153, { align: "center" });
-        pdf.addImage(signature, "PNG", 52, 157, 50, 15);
-        pdf.addImage(stamp, "PNG", 68, 174, 18, 18);
-        pdf.setTextColor(100, 116, 139);
-        pdf.setFont("times", "normal");
-        pdf.setFontSize(8);
-        pdf.text("Document délivré par IP Center Mali", center, pageHeight - 15, {
-            align: "center"
+        page.drawText(`N° d’attestation : ${certificate.certificate_number}`, {
+            x: 24,
+            y: 84,
+            size: 8,
+            font: helvetica,
+            color: PDFLib.rgb(0.04, 0.17, 0.35)
         });
 
+        const pdfBytes = await pdf.save();
+        const blob = new Blob([pdfBytes], { type: "application/pdf" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
         const filename = `Attestation_${safeFilename(studentName)}_${safeFilename(formationTitle)}.pdf`;
-        pdf.save(filename);
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
         return filename;
     };
 })();

@@ -20,6 +20,17 @@ create policy "Admins upload formation files"
         and public.dashboard_user_is_active()
     );
 
+drop policy if exists "Teachers upload formation files" on storage.objects;
+create policy "Teachers upload formation files"
+    on storage.objects for insert to authenticated
+    with check (
+        bucket_id = 'formation-files'
+        and (storage.foldername(name))[1] = 'formations'
+        and (storage.foldername(name))[2] = auth.uid()::text
+        and public.dashboard_user_role() = 'teacher'
+        and public.dashboard_user_is_active()
+    );
+
 drop policy if exists "Admins update formation files" on storage.objects;
 create policy "Admins update formation files"
     on storage.objects for update to authenticated

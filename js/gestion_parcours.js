@@ -17,6 +17,50 @@ const studentAnswers = document.getElementById("studentAnswers");
 let lessons = [];
 let editingLessonId = null;
 let editingQuestionId = null;
+const LESSON_VIDEO_BUCKET = "formation-files";
+const MAX_LESSON_VIDEO_MB = 100;
+
+async function uploadLessonVideo(file) {
+    if (!file) return null;
+    const extension = file.name.split(".").pop()?.toLowerCase();
+    const allowedTypes = ["mp4", "webm", "mov"];
+    const allowedMimeTypes = ["video/mp4", "video/webm", "video/quicktime"];
+    if (!allowedTypes.includes(extension) && !allowedMimeTypes.includes(file.type)) {
+        throw new Error("Sélectionnez une vidéo MP4, WebM ou MOV.");
+    }
+    if (file.size > MAX_LESSON_VIDEO_MB * 1024 * 1024) {
+        throw new Error("La vidéo ne doit pas dépasser 100 Mo.");
+    }
+
+    const { data: authData, error: authError } = await client.auth.getUser();
+    if (authError) throw authError;
+    const user = authData?.user;
+    if (!user) throw new Error("Session utilisateur indisponible.");
+
+    const safeName = file.name
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9._-]/g, "_")
+        .slice(-120);
+    const randomId = window.crypto?.randomUUID
+        ? window.crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const filePath = `formations/${user.id}/${randomId}-${safeName}`;
+
+    const { data: uploaded, error: uploadError } = await client.storage
+        .from(LESSON_VIDEO_BUCKET)
+        .upload(filePath, file, {
+            contentType: file.type || "application/octet-stream",
+            upsert: false
+        });
+    if (uploadError) throw new Error(`Téléversement impossible : ${uploadError.message}`);
+
+    const { data: urlData } = client.storage
+        .from(LESSON_VIDEO_BUCKET)
+        .getPublicUrl(uploaded?.path || filePath);
+    if (!urlData?.publicUrl) throw new Error("Aucune URL publique n’a été retournée pour la vidéo.");
+    return urlData.publicUrl;
+}
 
 function setManagementFeedback(message, isError = false) {
     managementFeedback.textContent = message;
@@ -428,10 +472,16 @@ async function saveLesson(event) {
     const formData = new FormData(lessonForm);
     button.disabled = true;
     try {
+        const videoFile = document.getElementById("lessonVideoFile").files?.[0] || null;
+        let videoUrl = formData.get("video_url").toString().trim() || null;
+        if (videoFile) {
+            setManagementFeedback("Téléversement de la vidéo de l’étape...");
+            videoUrl = await uploadLessonVideo(videoFile);
+        }
         const lessonData = {
             p_title: formData.get("title").toString().trim(),
             p_content: formData.get("content").toString().trim(),
-            p_video_url: formData.get("video_url").toString().trim() || null
+            p_video_url: videoUrl
         };
         const { error } = editingLessonId
             ? await client.rpc("admin_update_formation_lesson", {

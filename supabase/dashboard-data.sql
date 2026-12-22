@@ -6,6 +6,7 @@ create table if not exists public.profiles (
     id uuid primary key references auth.users(id) on delete cascade,
     email text not null,
     full_name text not null default '',
+    phone text,
     role text not null default 'student'
         check (role in ('admin', 'teacher', 'student')),
     status text not null default 'Actif'
@@ -18,6 +19,7 @@ create table if not exists public.profiles (
 alter table public.profiles
     add column if not exists email text not null default '',
     add column if not exists full_name text not null default '',
+    add column if not exists phone text,
     add column if not exists role text not null default 'student'
         check (role in ('admin', 'teacher', 'student')),
     add column if not exists status text not null default 'Actif'
@@ -116,6 +118,7 @@ set search_path = ''
 as $$
 declare
     requested_role text;
+    telephone text;
 begin
     requested_role := case
         when new.raw_app_meta_data ->> 'role' in ('admin', 'teacher', 'student')
@@ -123,12 +126,18 @@ begin
         when new.raw_user_meta_data ->> 'role' = 'teacher' then 'teacher'
         else 'student'
     end;
+    telephone := nullif(btrim(new.raw_user_meta_data ->> 'telephone'), '');
 
-    insert into public.profiles (id, email, full_name, role)
+    if telephone is null then
+        raise exception 'Le numéro de téléphone est obligatoire.';
+    end if;
+
+    insert into public.profiles (id, email, full_name, phone, role)
     values (
         new.id,
         coalesce(new.email, ''),
         coalesce(new.raw_user_meta_data ->> 'nom', new.raw_user_meta_data ->> 'name', ''),
+        telephone,
         requested_role
     )
     on conflict (id) do update
@@ -136,7 +145,8 @@ begin
         full_name = case
             when excluded.full_name <> '' then excluded.full_name
             else public.profiles.full_name
-        end;
+        end,
+        phone = coalesce(excluded.phone, public.profiles.phone);
 
     return new;
 end;
@@ -161,12 +171,13 @@ begin
         return new;
     end if;
 
-    insert into public.profiles (id, email, full_name, role)
+    insert into public.profiles (id, email, full_name, phone, role)
     values (
         new.id,
         coalesce(new.email, ''),
         coalesce(new.raw_user_meta_data ->> 'nom',
                  new.raw_user_meta_data ->> 'name', ''),
+        nullif(btrim(new.raw_user_meta_data ->> 'telephone'), ''),
         trusted_role
     )
     on conflict (id) do update
@@ -175,7 +186,8 @@ begin
            full_name = case
                when excluded.full_name <> '' then excluded.full_name
                else public.profiles.full_name
-           end;
+           end,
+           phone = coalesce(excluded.phone, public.profiles.phone);
 
     return new;
 end;
@@ -188,11 +200,12 @@ for each row
 when (new.raw_app_meta_data is distinct from old.raw_app_meta_data)
 execute function public.sync_profile_role_from_trusted_app_metadata();
 
-insert into public.profiles (id, email, full_name, role)
+insert into public.profiles (id, email, full_name, phone, role)
 select
     id,
     coalesce(email, ''),
     coalesce(raw_user_meta_data ->> 'nom', raw_user_meta_data ->> 'name', ''),
+    nullif(btrim(raw_user_meta_data ->> 'telephone'), ''),
     case
         when raw_app_meta_data ->> 'role' in ('admin', 'teacher', 'student')
             then raw_app_meta_data ->> 'role'
@@ -201,6 +214,13 @@ select
     end
 from auth.users
 on conflict (id) do nothing;
+
+update public.profiles profile
+   set phone = nullif(btrim(auth_user.raw_user_meta_data ->> 'telephone'), '')
+  from auth.users auth_user
+ where auth_user.id = profile.id
+   and profile.phone is null
+   and nullif(btrim(auth_user.raw_user_meta_data ->> 'telephone'), '') is not null;
 
 -- Reconcile roles assigned by the Auth Admin API and teacher self-registration.
 update public.profiles profile

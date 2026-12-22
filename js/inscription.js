@@ -37,10 +37,16 @@ async function registerUser(formId, role, dashboard) {
 
         const name = form.querySelector("input[type='text']").value.trim();
         const email = form.querySelector("input[type='email']").value.trim();
+        const telephone = form.querySelector("input[type='tel']")?.value.trim() || "";
         const password = form.querySelector("[data-password-field]").value;
 
-        if (!name || !email || !password) {
-            alert("Veuillez remplir tous les champs.");
+        if (!name || !telephone || !email || !password) {
+            alert("Veuillez renseigner le nom, le téléphone, l'adresse e-mail et le mot de passe.");
+            return;
+        }
+
+        if (telephone.length > 40) {
+            alert("Le numéro de téléphone ne peut pas dépasser 40 caractères.");
             return;
         }
 
@@ -54,7 +60,8 @@ async function registerUser(formId, role, dashboard) {
                     options: {
                         data: {
                             nom: name,
-                            role: role
+                            role: role,
+                            telephone
                         }
                     }
                 });
