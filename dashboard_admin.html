@@ -1,9 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#123c72">
+    <meta name="robots" content="noindex, nofollow">
     <title>IP Center Mali - Dashboard Admin</title>
 
     <link rel="icon" type="image/png" href="logo.png">
@@ -11,6 +12,7 @@
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="css/dashboard_admin.css">
     <link rel="stylesheet" href="css/modalite_playlist.css">
+    <link rel="stylesheet" href="css/dashboard_responsive.css">
 
 </head>
 
@@ -44,6 +46,11 @@
                 <i class="fas fa-route"></i>
                 <span>Parcours de formation</span>
             </button>
+
+            <a class="nav-item" href="reponses-etudiants.html">
+                <i class="fas fa-file-circle-check" aria-hidden="true"></i>
+                <span>Réponses des étudiants</span>
+            </a>
 
             <button class="nav-item" data-section="certificates" type="button">
                 <i class="fas fa-award"></i>
@@ -403,17 +410,25 @@
                 <select id="adminLearningFormation">
                     <option value="">Choisir une formation</option>
                 </select>
+                <label for="adminLearningStudent">Apprenant dont la progression sera créée</label>
+                <select id="adminLearningStudent">
+                    <option value="">Choisir un apprenant</option>
+                </select>
                 <div class="learning-path-actions">
                     <a class="primary-btn" id="manageLearningPathLink" href="gestion-parcours.html" aria-disabled="true">
                         <i class="fas fa-list-check" aria-hidden="true"></i>
-                        Gérer les leçons, exercices et corrections
+                        Gérer les leçons et exercices
                     </a>
                     <a class="secondary-btn" id="previewLearningPathLink" href="dashboard_admin.html" aria-disabled="true">
                         <i class="fas fa-eye" aria-hidden="true"></i>
-                        Prévisualiser le parcours étudiant
+                        Créer sa progression
+                    </a>
+                    <a class="secondary-btn" href="reponses-etudiants.html">
+                        <i class="fas fa-file-circle-check" aria-hidden="true"></i>
+                        Consulter les réponses des étudiants
                     </a>
                 </div>
-                <p class="upload-status">L’aperçu administrateur est en lecture seule : il ne crée aucune progression étudiante.</p>
+                <p class="upload-status">Choisis un apprenant pour répondre aux exercices et enregistrer sa progression dans son dossier.</p>
             </div>
         </section>
 
@@ -673,9 +688,12 @@
 <script src="js/modalite_playlist.js"></script>
 <script src="js/auth-guard.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="js/formation_certificate.js"></script>
 <script src="js/dashboard_admin.js"></script>
 <script src="js/admin_library.js"></script>
 
 </body>
 </html>
+
+

@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 
 (function () {
     function safeFilename(value) {
@@ -11,6 +11,7 @@
 
     window.downloadFormationCertificatePdf = async function (certificate) {
         const PDFLib = window.PDFLib;
+        if (typeof window.qrcode !== "function") throw new Error("Le code QR est indisponible. Rechargez la page.");
         if (!PDFLib) throw new Error("Le générateur PDF est indisponible. Rechargez la page.");
         if (!certificate || !certificate.certificate_number || !certificate.student_number) {
             throw new Error("Les informations de l’attestation sont incomplètes.");
@@ -90,6 +91,31 @@
             color: PDFLib.rgb(0.04, 0.17, 0.35)
         });
 
+        const verificationUrl = new URL("verification-attestation.html", window.location.origin);
+        verificationUrl.searchParams.set("numero", certificate.certificate_number);
+        const qr = window.qrcode(0, "H");
+        qr.addData(verificationUrl.toString());
+        qr.make();
+        const qrSize = 56;
+        const qrX = 32;
+        const qrY = 124;
+        const moduleCount = qr.getModuleCount();
+        const moduleSize = qrSize / moduleCount;
+        page.drawRectangle({ x: qrX, y: qrY, width: qrSize, height: qrSize, color: PDFLib.rgb(1, 1, 1) });
+        for (let row = 0; row < moduleCount; row += 1) {
+            for (let column = 0; column < moduleCount; column += 1) {
+                if (!qr.isDark(row, column)) continue;
+                page.drawRectangle({
+                    x: qrX + column * moduleSize,
+                    y: qrY + qrSize - (row + 1) * moduleSize,
+                    width: moduleSize + 0.05,
+                    height: moduleSize + 0.05,
+                    color: PDFLib.rgb(0.03, 0.17, 0.33)
+                });
+            }
+        }
+        page.drawText("Verifier cette attestation", { x: 32, y: 116, size: 7, font: helvetica, color: PDFLib.rgb(0.04, 0.17, 0.35) });
+
         const pdfBytes = await pdf.save();
         const blob = new Blob([pdfBytes], { type: "application/pdf" });
         const url = URL.createObjectURL(blob);
@@ -104,3 +130,5 @@
         return filename;
     };
 })();
+
+

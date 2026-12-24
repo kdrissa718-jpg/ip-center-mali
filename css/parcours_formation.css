@@ -154,6 +154,18 @@ body {
     cursor: not-allowed;
 }
 
+.lesson-list .set-learning-level {
+    margin-top: -4px;
+    border-color: #bfdbfe;
+    background: #fff;
+    color: var(--learning-blue);
+    font-size: 0.82rem;
+}
+
+.lesson-list .set-learning-level:hover:not(:disabled) {
+    background: var(--learning-blue-light);
+}
+
 .lesson-list .lesson-state {
     display: block;
     margin-top: 3px;
@@ -191,6 +203,37 @@ body {
     display: grid;
     gap: 18px;
     margin-top: 28px;
+}
+
+.submission-upload-label {
+    display: grid;
+    gap: 8px;
+    padding: 16px;
+    border: 1px dashed #94a3b8;
+    border-radius: 10px;
+    color: var(--learning-blue);
+    font-weight: 700;
+}
+
+.submission-upload-label input {
+    max-width: 100%;
+    color: var(--learning-ink);
+    font: inherit;
+}
+
+.submission-upload-label small {
+    color: var(--learning-muted);
+    font-size: 0.82rem;
+    font-weight: 400;
+}
+
+.submission-attachments {
+    margin: 12px 0;
+    padding-left: 20px;
+}
+
+.submission-attachments a {
+    color: var(--learning-blue);
 }
 
 .quiz-question {

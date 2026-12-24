@@ -1,0 +1,265 @@
+body[data-required-role="admin"],
+body[data-required-role="student"],
+body[data-required-role="teacher"] {
+    background-color: #f3f6fb;
+}
+
+body[data-required-role="student"] .dashboard-header,
+body[data-required-role="teacher"] .dashboard-header {
+    backdrop-filter: none;
+}
+
+.admin-layout,
+.student-layout,
+.teacher-layout,
+.admin-main,
+.student-main,
+.main-panel {
+    min-width: 0;
+}
+
+.admin-sidebar {
+    background: linear-gradient(165deg, #082958, #061c3c);
+}
+
+.admin-topbar {
+    padding: 18px 22px;
+    border: 1px solid #e0e8f2;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(18, 36, 67, 0.045);
+}
+
+.admin-topbar h1 {
+    color: #122443;
+    font-size: clamp(1.45rem, 2.5vw, 2rem);
+    letter-spacing: -0.035em;
+}
+
+.admin-profile {
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(18, 36, 67, 0.035);
+}
+
+.admin-layout .stat-card,
+.admin-layout .panel,
+.admin-layout .table-wrap,
+.admin-layout .settings-form,
+.admin-layout .course-card,
+.admin-layout .permission-card,
+.admin-layout .message-card {
+    border-color: #e0e8f2;
+    border-radius: 15px;
+    box-shadow: 0 7px 22px rgba(18, 36, 67, 0.045);
+}
+
+.admin-layout .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.admin-nav .nav-item,
+.student-sidebar .nav-btn,
+.teacher-sidebar .nav-btn {
+    min-height: 44px;
+}
+
+@media (max-width: 850px) {
+    .admin-layout,
+    .student-layout,
+    .teacher-layout {
+        align-content: start;
+    }
+
+    .admin-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+        padding: 10px 16px 20px;
+    }
+
+    .admin-main {
+        padding: 8px 0 20px;
+    }
+
+    .student-layout,
+    .teacher-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-sidebar,
+    .student-sidebar,
+    .teacher-sidebar {
+        width: 100%;
+        min-width: 0;
+        position: sticky;
+        z-index: 100;
+        top: 72px;
+        height: auto;
+        min-height: 0;
+        gap: 8px;
+        padding: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        box-shadow: 0 8px 22px rgba(11, 34, 69, 0.12);
+    }
+
+    .admin-sidebar {
+        top: 8px;
+    }
+
+    .admin-sidebar .brand,
+    .student-sidebar .brand,
+    .teacher-sidebar .brand {
+        display: none;
+    }
+
+    .admin-nav,
+    .student-sidebar .dashboard-nav,
+    .teacher-sidebar .dashboard-nav {
+        display: flex;
+        flex-wrap: nowrap;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        flex: 0 1 auto;
+        overflow-x: auto;
+        overflow-y: hidden;
+        gap: 6px;
+        padding: 0 0 5px;
+        scrollbar-color: rgba(255, 255, 255, 0.45) transparent;
+        scrollbar-width: thin;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .admin-nav::-webkit-scrollbar,
+    .student-sidebar .dashboard-nav::-webkit-scrollbar,
+    .teacher-sidebar .dashboard-nav::-webkit-scrollbar {
+        height: 4px;
+    }
+
+    .admin-nav::-webkit-scrollbar-thumb,
+    .student-sidebar .dashboard-nav::-webkit-scrollbar-thumb,
+    .teacher-sidebar .dashboard-nav::-webkit-scrollbar-thumb {
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.45);
+    }
+
+    .admin-sidebar .nav-item,
+    .student-sidebar .nav-btn,
+    .teacher-sidebar .nav-btn {
+        width: auto;
+        min-width: max-content;
+        min-height: 44px;
+        flex: 0 0 auto;
+        justify-content: flex-start;
+        padding: 9px 12px;
+        border-radius: 10px;
+        white-space: nowrap;
+    }
+
+    .admin-sidebar .logout-btn,
+    .student-sidebar .logout-btn,
+    .teacher-sidebar .logout-btn {
+        position: static;
+        align-self: flex-end;
+        width: auto;
+        min-height: 40px;
+        margin: 0;
+        padding: 8px 10px;
+        border-radius: 9px;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 600px) {
+    .admin-layout {
+        gap: 10px;
+        padding: 8px 10px 16px;
+    }
+
+    .student-layout,
+    .teacher-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .admin-sidebar,
+    .student-sidebar,
+    .teacher-sidebar {
+        width: 100%;
+        min-width: 0;
+        padding: 8px;
+        border-radius: 13px;
+    }
+
+    .admin-nav,
+    .student-sidebar .dashboard-nav,
+    .teacher-sidebar .dashboard-nav {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        gap: 5px;
+    }
+
+    .admin-sidebar .nav-item,
+    .student-sidebar .nav-btn,
+    .teacher-sidebar .nav-btn {
+        width: auto;
+        min-width: max-content;
+        min-height: 42px;
+        justify-content: flex-start;
+        padding: 8px 10px;
+        font-size: 0.8rem;
+    }
+
+    .student-sidebar .nav-btn span,
+    .teacher-sidebar .nav-btn span {
+        display: inline;
+    }
+
+    .student-sidebar .nav-btn i,
+    .teacher-sidebar .nav-btn i {
+        width: 18px;
+    }
+
+    .student-sidebar .nav-btn[aria-label]::after,
+    .teacher-sidebar .nav-btn[aria-label]::after {
+        content: none;
+    }
+
+    .admin-main {
+        padding: 4px 0 16px;
+    }
+
+    .admin-topbar {
+        align-items: flex-start;
+        padding: 15px;
+        border-radius: 13px;
+    }
+
+    .admin-profile {
+        max-width: 100%;
+        padding: 7px 9px;
+        font-size: 0.82rem;
+    }
+
+    .admin-layout .stats-grid,
+    .admin-layout .panel-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-layout .table-wrap {
+        border-radius: 11px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body[data-required-role] *,
+    body[data-required-role] *::before,
+    body[data-required-role] *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

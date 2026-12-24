@@ -329,8 +329,8 @@ begin
         raise exception 'La formation, le titre et le contenu sont obligatoires.';
     end if;
     if p_video_url is not null and btrim(p_video_url) <> ''
-       and p_video_url !~* '^https?://' then
-        raise exception 'Le lien vidéo doit commencer par http:// ou https://.';
+       and p_video_url !~* '^https://' then
+        raise exception 'Le lien vidéo doit commencer par https://.';
     end if;
     if not exists (
         select 1 from public.formations formation
@@ -398,8 +398,8 @@ begin
         raise exception 'La formation, le titre et le contenu sont obligatoires.';
     end if;
     if p_video_url is not null and btrim(p_video_url) <> ''
-       and p_video_url !~* '^https?://' then
-        raise exception 'Le lien vidéo doit commencer par http:// ou https://.';
+       and p_video_url !~* '^https://' then
+        raise exception 'Le lien vidéo doit commencer par https://.';
     end if;
     if not exists (
         select 1 from public.formations formation
@@ -492,8 +492,8 @@ begin
         raise exception 'Le titre et le contenu sont obligatoires.';
     end if;
     if p_video_url is not null and btrim(p_video_url) <> ''
-       and p_video_url !~* '^https?://' then
-        raise exception 'Le lien vidéo doit commencer par http:// ou https://.';
+       and p_video_url !~* '^https://' then
+        raise exception 'Le lien vidéo doit commencer par https://.';
     end if;
 
     select lesson.formation_id
@@ -890,7 +890,25 @@ begin
     where question.lesson_id = target_lesson.id;
     select count(*) into received_answer_count
     from jsonb_object_keys(p_answers);
-    if received_answer_count <> expected_question_count then
+    if p_answers ? '__attachments' then
+        if jsonb_typeof(p_answers -> '__attachments') <> 'array' then
+            raise exception 'La liste des fichiers joints est invalide.';
+        end if;
+        if jsonb_array_length(p_answers -> '__attachments') > 8 then
+            raise exception 'La liste des fichiers joints est invalide.';
+        end if;
+        if exists (
+            select 1 from jsonb_array_elements(p_answers -> '__attachments') as item(attachment)
+            where coalesce(item.attachment ->> 'path', '') not like
+                current_student_id::text || '/' || target_lesson.formation_id || '/' || target_lesson.id::text || '/%'
+        ) then
+            raise exception 'Un fichier joint ne correspond pas à cette étape.';
+        end if;
+    end if;
+    if (p_answers ? '__attachments'
+        and received_answer_count <> expected_question_count + 1)
+       or (not (p_answers ? '__attachments')
+        and received_answer_count <> expected_question_count) then
         raise exception 'Répondez à toutes les questions de cette leçon.';
     end if;
 
@@ -983,6 +1001,118 @@ begin
         'passed', final_status = 'passed',
         'submitted_at', now()
     );
+end;
+$$;
+
+create or replace function public.admin_submit_formation_lesson(
+    p_student_id uuid,
+    p_lesson_id uuid,
+    p_answers jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+    target_lesson public.formation_lessons%rowtype;
+    question_row record;
+    submitted_answer jsonb;
+    expected_count integer;
+    received_count integer;
+    text_count integer := 0;
+begin
+    if not public.dashboard_user_is_active()
+       or public.dashboard_user_role() <> 'admin' then
+        raise exception 'Seul un administrateur actif peut enregistrer une progression.';
+    end if;
+    if not exists (
+        select 1 from public.profiles profile
+        where profile.id = p_student_id and profile.role = 'student' and profile.status = 'Actif'
+    ) then
+        raise exception 'L’apprenant est introuvable ou inactif.';
+    end if;
+    if jsonb_typeof(p_answers) <> 'object' then
+        raise exception 'Les réponses envoyées ne sont pas valides.';
+    end if;
+    select lesson.* into target_lesson
+      from public.formation_lessons lesson
+      join public.student_formation_access access
+        on access.formation_id = lesson.formation_id and access.student_id = p_student_id
+     where lesson.id = p_lesson_id;
+    if not found then
+        raise exception 'Cet apprenant n’a pas accès à cette formation.';
+    end if;
+    if exists (
+        select 1 from public.formation_lessons prior_lesson
+        where prior_lesson.formation_id = target_lesson.formation_id
+          and prior_lesson.position < target_lesson.position
+          and exists (select 1 from public.formation_lesson_questions q where q.lesson_id = prior_lesson.id)
+          and not exists (
+              select 1 from public.formation_lesson_progress progress
+              where progress.student_id = p_student_id and progress.lesson_id = prior_lesson.id
+                and progress.status = 'passed'
+          )
+    ) then
+        raise exception 'Validez la leçon précédente avant de continuer.';
+    end if;
+    select count(*) into expected_count from public.formation_lesson_questions q where q.lesson_id = p_lesson_id;
+    select count(*) into received_count from jsonb_object_keys(p_answers);
+    if p_answers ? '__attachments' then
+        if jsonb_typeof(p_answers -> '__attachments') <> 'array' then
+            raise exception 'La liste des fichiers joints est invalide.';
+        end if;
+        if jsonb_array_length(p_answers -> '__attachments') > 8 then
+            raise exception 'La liste des fichiers joints est invalide.';
+        end if;
+        if exists (
+            select 1 from jsonb_array_elements(p_answers -> '__attachments') as item(attachment)
+            where coalesce(item.attachment ->> 'path', '') not like
+                p_student_id::text || '/' || target_lesson.formation_id || '/' || target_lesson.id::text || '/%'
+        ) then
+            raise exception 'Un fichier joint ne correspond pas à cette étape.';
+        end if;
+    end if;
+    if expected_count = 0
+       or (p_answers ? '__attachments'
+           and received_count <> expected_count + 1)
+       or (not (p_answers ? '__attachments')
+           and received_count <> expected_count) then
+        raise exception 'Répondez à toutes les questions de cette leçon.';
+    end if;
+    for question_row in
+        select q.id, q.question_type, q.options from public.formation_lesson_questions q
+        where q.lesson_id = p_lesson_id
+    loop
+        submitted_answer := p_answers -> question_row.id::text;
+        if question_row.question_type = 'text' then
+            text_count := text_count + 1;
+            if jsonb_typeof(submitted_answer) <> 'string' or nullif(btrim(submitted_answer #>> '{}'), '') is null then
+                raise exception 'La réponse écrite ne peut pas être vide.';
+            end if;
+        elsif question_row.question_type = 'single_choice' then
+            if jsonb_typeof(submitted_answer) <> 'string'
+               or not (question_row.options @> jsonb_build_array(submitted_answer #>> '{}')) then
+                raise exception 'Sélectionnez une réponse proposée pour chaque question.';
+            end if;
+        elsif question_row.question_type = 'multiple_choice' then
+            if jsonb_typeof(submitted_answer) <> 'array' or jsonb_array_length(submitted_answer) = 0
+               or exists (select 1 from jsonb_array_elements_text(submitted_answer) item(value)
+                          where not (question_row.options @> jsonb_build_array(value))) then
+                raise exception 'Sélectionnez des réponses proposées pour chaque question.';
+            end if;
+        end if;
+    end loop;
+    insert into public.formation_lesson_progress (
+        student_id, lesson_id, answers, score_correct, score_total, submitted_at, status, correction, graded_by, graded_at
+    ) values (
+        p_student_id, p_lesson_id, p_answers, 0, 0, now(), 'pending_correction', null, null, null
+    )
+    on conflict (student_id, lesson_id) do update set
+        answers = excluded.answers, score_correct = 0, score_total = 0,
+        submitted_at = now(), status = 'pending_correction', correction = null,
+        graded_by = null, graded_at = null;
+    return jsonb_build_object('status', 'pending_correction', 'passed', false, 'submitted_at', now());
 end;
 $$;
 
@@ -1343,6 +1473,7 @@ revoke all on function public.admin_update_formation_question(uuid, text, text, 
 revoke all on function public.admin_delete_formation_lesson(uuid) from public, anon;
 revoke all on function public.admin_delete_formation_question(uuid) from public, anon;
 revoke all on function public.submit_formation_lesson(uuid, jsonb) from public, anon;
+revoke all on function public.admin_submit_formation_lesson(uuid, uuid, jsonb) from public, anon;
 revoke all on function public.issue_formation_certificate(text) from public, anon;
 revoke all on function public.admin_award_formation_certificate(text, text, text, uuid, text, text) from public, anon;
 revoke all on function public.verify_formation_certificate(text) from public, anon;
@@ -1367,10 +1498,79 @@ grant execute on function public.admin_update_formation_question(uuid, text, tex
 grant execute on function public.admin_delete_formation_lesson(uuid) to authenticated;
 grant execute on function public.admin_delete_formation_question(uuid) to authenticated;
 grant execute on function public.submit_formation_lesson(uuid, jsonb) to authenticated;
+grant execute on function public.admin_submit_formation_lesson(uuid, uuid, jsonb) to authenticated;
 grant execute on function public.issue_formation_certificate(text) to authenticated;
 grant execute on function public.admin_award_formation_certificate(text, text, text, uuid, text, text) to authenticated;
 grant execute on function public.verify_formation_certificate(text) to anon, authenticated;
 grant execute on function public.admin_list_formation_certificates() to authenticated;
 grant execute on function public.grade_formation_lesson_progress(uuid, uuid, boolean, text) to authenticated;
+
+notify pgrst, 'reload schema';
+
+create or replace function public.admin_set_formation_student_level(
+    p_student_id uuid,
+    p_lesson_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+    target_lesson public.formation_lessons%rowtype;
+begin
+    if not public.dashboard_user_is_active()
+       or public.dashboard_user_role() not in ('admin', 'teacher') then
+        raise exception 'Accès réservé à un professeur ou administrateur actif.';
+    end if;
+    select lesson.* into target_lesson
+      from public.formation_lessons lesson
+      join public.student_formation_access access
+        on access.formation_id = lesson.formation_id and access.student_id = p_student_id
+     where lesson.id = p_lesson_id;
+    if not found then
+        raise exception 'Cet apprenant n’a pas accès à cette formation ou cette étape est introuvable.';
+    end if;
+    if not exists (
+        select 1 from public.profiles profile
+        where profile.id = p_student_id and profile.role = 'student' and profile.status = 'Actif'
+    ) then
+        raise exception 'L’apprenant est introuvable ou inactif.';
+    end if;
+    if public.dashboard_user_role() = 'teacher'
+       and not public.teacher_can_manage_formation(target_lesson.formation_id) then
+        raise exception 'Vous ne pouvez modifier la progression que pour vos formations.';
+    end if;
+
+    delete from public.formation_lesson_progress progress
+     using public.formation_lessons lesson
+     where progress.lesson_id = lesson.id
+       and progress.student_id = p_student_id
+       and lesson.formation_id = target_lesson.formation_id
+       and lesson.position >= target_lesson.position;
+
+    insert into public.formation_lesson_progress (
+        student_id, lesson_id, answers, score_correct, score_total,
+        submitted_at, status, correction, graded_by, graded_at
+    )
+    select p_student_id, lesson.id, '{}'::jsonb, 0, 0,
+           now(), 'passed', null, auth.uid(), now()
+      from public.formation_lessons lesson
+     where lesson.formation_id = target_lesson.formation_id
+       and lesson.position < target_lesson.position
+    on conflict (student_id, lesson_id) do update set
+        answers = '{}'::jsonb,
+        score_correct = 0,
+        score_total = 0,
+        submitted_at = now(),
+        status = 'passed',
+        correction = null,
+        graded_by = auth.uid(),
+        graded_at = now();
+end;
+$$;
+
+revoke all on function public.admin_set_formation_student_level(uuid, uuid) from public, anon;
+grant execute on function public.admin_set_formation_student_level(uuid, uuid) to authenticated;
 
 notify pgrst, 'reload schema';

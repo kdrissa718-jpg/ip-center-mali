@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#123c72">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Réponses des étudiants - IP Center Mali</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/formation_responses.css">
+</head>
+<body class="formation-responses-page" data-required-role="teacher-or-admin">
+    <header class="formation-responses-page-header">
+        <a id="responseDashboardLink" href="dashboard_admin.html">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            <span id="responseBackLabel">Retour au dashboard</span>
+        </a>
+        <div>
+            <p>Suivi des formations</p>
+            <h1>Réponses des étudiants</h1>
+            <span>Consultez les travaux, corrigez les réponses et gérez la progression des apprenants.</span>
+        </div>
+    </header>
+
+    <main class="formation-responses-page-main">
+        <section class="formation-responses-panel" data-formation-responses aria-label="Réponses des apprenants">
+            <div class="formation-responses-heading">
+                <div>
+                    <h3>Travaux des apprenants</h3>
+                    <p>Les réponses sont classées de la plus récente à la plus ancienne.</p>
+                </div>
+                <button class="primary-btn" type="button" data-formation-response-refresh>
+                    <i class="fa-solid fa-rotate" aria-hidden="true"></i> Actualiser
+                </button>
+            </div>
+            <div class="formation-responses-filters">
+                <label for="responseFormationFilter">
+                    <span>Formation</span>
+                    <select id="responseFormationFilter" data-formation-response-formation>
+                        <option value="">Toutes les formations</option>
+                    </select>
+                </label>
+                <label for="responseStudentFilter">
+                    <span>Étudiant</span>
+                    <select id="responseStudentFilter" data-formation-response-student>
+                        <option value="">Tous les étudiants</option>
+                    </select>
+                </label>
+                <label for="responseStatusFilter">
+                    <span>État de correction</span>
+                    <select id="responseStatusFilter" data-formation-response-status>
+                        <option value="all">Tous les états</option>
+                        <option value="to-review">À corriger</option>
+                        <option value="passed">Validées</option>
+                        <option value="rejected">À reprendre</option>
+                    </select>
+                </label>
+            </div>
+            <p class="formation-response-feedback" data-formation-response-feedback role="status" aria-live="polite"></p>
+            <div class="formation-answer-list" data-formation-response-list></div>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/scriptsupabase.js"></script>
+    <script src="js/auth-guard.js"></script>
+    <script src="js/formation_responses.js"></script>
+</body>
+</html>

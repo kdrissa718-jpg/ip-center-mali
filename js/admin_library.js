@@ -25,7 +25,7 @@
     function safeUrl(value) {
         try {
             const url = new URL(String(value || ""));
-            return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+            return url.protocol === "https:" ? url.href : "";
         } catch {
             return "";
         }
@@ -132,8 +132,10 @@
         const rawCoverFile = formData.get("cover_file");
         const file = rawFile instanceof File && rawFile.size > 0 ? rawFile : null;
         const coverFile = rawCoverFile instanceof File && rawCoverFile.size > 0 ? rawCoverFile : null;
-        const externalUrl = safeUrl(String(formData.get("external_url") || "").trim());
-        const coverUrl = safeUrl(String(formData.get("cover_url") || "").trim());
+        const rawExternalUrl = String(formData.get("external_url") || "").trim();
+        const rawCoverUrl = String(formData.get("cover_url") || "").trim();
+        const externalUrl = safeUrl(rawExternalUrl);
+        const coverUrl = safeUrl(rawCoverUrl);
         let filePathValue = "";
         let coverPathValue = "";
         let saved = false;
@@ -149,6 +151,8 @@
                 throw new Error("La couverture doit être une image JPG, PNG ou WebP.");
             }
             if (coverFile && coverFile.size > MAX_COVER_SIZE) throw new Error("La couverture dépasse 5 Mo.");
+            if (rawExternalUrl && !externalUrl) throw new Error("Le lien externe doit être une URL HTTPS valide.");
+            if (rawCoverUrl && !coverUrl) throw new Error("Le lien de couverture doit être une URL HTTPS valide.");
             if (!file && !externalUrl) throw new Error("Ajoutez un fichier ou un lien externe.");
             if (["PDF", "Livre", "Audio", "Vidéo"].includes(resourceType) && !file && !externalUrl) {
                 throw new Error("Ajoutez un fichier ou un lien correspondant au type choisi.");

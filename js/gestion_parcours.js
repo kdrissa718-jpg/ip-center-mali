@@ -13,7 +13,6 @@ const questionOptions = document.getElementById("questionOptions");
 const choiceFields = document.getElementById("choiceFields");
 const correctAnswerFields = document.getElementById("correctAnswerFields");
 const lessonList = document.getElementById("lessonList");
-const studentAnswers = document.getElementById("studentAnswers");
 let lessons = [];
 let editingLessonId = null;
 let editingQuestionId = null;
@@ -58,7 +57,7 @@ async function uploadLessonVideo(file) {
     const { data: urlData } = client.storage
         .from(LESSON_VIDEO_BUCKET)
         .getPublicUrl(uploaded?.path || filePath);
-    if (!urlData?.publicUrl) throw new Error("Aucune URL publique n’a été retournée pour la vidéo.");
+    if (!urlData?.publicUrl) throw new Error("Aucune URL de fichier n’a été retournée pour la vidéo.");
     return urlData.publicUrl;
 }
 
@@ -138,10 +137,6 @@ function renderLessons() {
             textContent: "Aucune leçon. Ajoutez-en une ci-dessus."
         }));
         lessonSelect.appendChild(new Option("Ajoutez d’abord une leçon", ""));
-        studentAnswers.replaceChildren(Object.assign(document.createElement("p"), {
-            className: "empty-list",
-            textContent: "Aucune réponse étudiante pour le moment."
-        }));
         return;
     }
 
@@ -181,94 +176,11 @@ function renderLessons() {
     });
 }
 
-function renderStudentAnswers(progressRows) {
-    studentAnswers.replaceChildren();
-    if (!progressRows.length) {
-        studentAnswers.appendChild(Object.assign(document.createElement("p"), {
-            className: "empty-list",
-            textContent: "Aucune réponse étudiante pour le moment."
-        }));
-        return;
-    }
-
-    const lessonById = new Map(lessons.map((lesson) => [lesson.id, lesson]));
-    progressRows.forEach((progress) => {
-        const lesson = lessonById.get(progress.lesson_id);
-        if (!lesson) return;
-        const article = document.createElement("article");
-        article.className = "managed-lesson student-answer";
-        const studentName = progress.student_name?.trim() || `ID ${progress.student_id}`;
-        article.appendChild(Object.assign(document.createElement("h3"), {
-            textContent: lesson.title
-        }));
-        article.appendChild(Object.assign(document.createElement("p"), {
-            textContent: `Étudiant : ${studentName} · ${new Date(progress.submitted_at).toLocaleString("fr-FR")}`
-        }));
-        if (progress.score_total > 0) {
-            article.appendChild(Object.assign(document.createElement("p"), {
-                textContent: `QCM : ${progress.score_correct}/${progress.score_total}`
-            }));
-        }
-
-        const answers = document.createElement("ul");
-        (lesson.questions || []).forEach((question) => {
-            const response = progress.answers?.[question.id];
-            const answerText = Array.isArray(response)
-                ? response.join(" · ")
-                : response || "Aucune réponse enregistrée";
-            const item = document.createElement("li");
-            item.appendChild(Object.assign(document.createElement("strong"), {
-                textContent: question.prompt
-            }));
-            item.appendChild(document.createTextNode(` — ${answerText}`));
-            answers.appendChild(item);
-        });
-        article.appendChild(answers);
-        const state = progress.status === "passed" ? "Étape validée"
-            : progress.status === "rejected" ? "À reprendre par l’étudiant"
-                : progress.status === "pending_correction" ? "Correction attendue"
-                    : "Réponses reçues";
-        article.appendChild(Object.assign(document.createElement("p"), {
-            className: `submission-state${progress.status === "rejected" ? " is-error" : ""}`,
-            textContent: `${state}${progress.correction ? ` · ${progress.correction}` : ""}`
-        }));
-        if (["pending_correction", "submitted"].includes(progress.status)) {
-            const form = document.createElement("form");
-            form.className = "lesson-grading-form";
-            form.dataset.studentId = progress.student_id;
-            form.dataset.lessonId = progress.lesson_id;
-            const feedback = document.createElement("label");
-            feedback.textContent = "Commentaire de correction (facultatif)";
-            const comment = document.createElement("textarea");
-            comment.name = "correction";
-            comment.maxLength = 3000;
-            comment.value = progress.correction || "";
-            feedback.appendChild(comment);
-            const passed = document.createElement("button");
-            passed.type = "submit";
-            passed.name = "passed";
-            passed.value = "true";
-            passed.className = "management-button";
-            passed.textContent = "Valider et débloquer la suite";
-            const retry = document.createElement("button");
-            retry.type = "submit";
-            retry.name = "passed";
-            retry.value = "false";
-            retry.className = "delete-item";
-            retry.textContent = "Demander une reprise";
-            form.append(feedback, passed, retry);
-            article.appendChild(form);
-        }
-        studentAnswers.appendChild(article);
-    });
-}
-
 async function loadLessons() {
     const formationId = formationSelect.value;
     lessons = [];
     renderLessons();
     if (!formationId) {
-        renderStudentAnswers([]);
         return;
     }
 
@@ -300,41 +212,6 @@ async function loadLessons() {
         });
     }
     renderLessons();
-
-    if (!lessons.length) {
-        renderStudentAnswers([]);
-        return;
-    }
-    const { data: progressRows, error: progressError } = await client
-        .from("formation_lesson_progress")
-        .select("student_id, lesson_id, answers, score_correct, score_total, submitted_at, status, correction")
-        .in("lesson_id", lessons.map((lesson) => lesson.id))
-        .order("submitted_at", { ascending: false });
-    if (progressError) throw progressError;
-    const submissions = progressRows || [];
-    const studentIds = [...new Set(submissions.map((progress) => progress.student_id))];
-    const studentNamesById = new Map();
-    if (studentIds.length) {
-        const { data: studentProfiles, error: studentProfilesError } = await client
-            .from("profiles")
-            .select("id, full_name")
-            .in("id", studentIds);
-        if (studentProfilesError) throw studentProfilesError;
-
-        (studentProfiles || []).forEach((profile) => {
-            studentNamesById.set(profile.id, profile.full_name || "");
-        });
-        if (studentIds.some((studentId) => !studentNamesById.has(studentId))) {
-            throw new Error(
-                "Impossible d’identifier tous les étudiants. Vérifiez que supabase/formation_learning.sql a été appliqué."
-            );
-        }
-    }
-
-    renderStudentAnswers(submissions.map((progress) => ({
-        ...progress,
-        student_name: studentNamesById.get(progress.student_id) || ""
-    })));
 }
 
 async function loadManagement() {
@@ -542,6 +419,18 @@ async function saveQuestion(event) {
 
     button.disabled = true;
     try {
+        if (!wasEditing) {
+            const { data: progressRows, error: progressError } = await client
+                .from("formation_lesson_progress")
+                .select("student_id")
+                .eq("lesson_id", lessonSelect.value)
+                .limit(1);
+            if (progressError) throw progressError;
+            if (progressRows?.length && !window.confirm(
+                "Ajouter un exercice réinitialisera les réponses et la progression de tous les étudiants pour cette étape. Continuer ?"
+            )) return;
+        }
+
         const questionData = {
             p_prompt: new FormData(questionForm).get("prompt").toString().trim(),
             p_question_type: type,
@@ -629,30 +518,11 @@ document.addEventListener("DOMContentLoaded", () => {
         resetQuestionForm();
         setManagementFeedback("Modification de l’exercice annulée.");
     });
-    studentAnswers.addEventListener("submit", async (event) => {
-        const form = event.target.closest(".lesson-grading-form");
-        if (!form) return;
-        event.preventDefault();
-        const button = event.submitter;
-        if (!button || !["true", "false"].includes(button.value)) return;
-        form.querySelectorAll("button").forEach((item) => { item.disabled = true; });
-        try {
-            const { error } = await client.rpc("grade_formation_lesson_progress", {
-                p_student_id: form.dataset.studentId,
-                p_lesson_id: form.dataset.lessonId,
-                p_passed: button.value === "true",
-                p_correction: new FormData(form).get("correction")
-            });
-            if (error) throw error;
-            await loadLessons();
-            setManagementFeedback(button.value === "true"
-                ? "Étape validée : la suite est débloquée pour l’étudiant."
-                : "Correction envoyée : l’étudiant doit reprendre cette étape.");
-        } catch (error) {
-            console.error("Correction de l’étape impossible :", error);
-            setManagementFeedback(error.message || "Impossible d’enregistrer la correction.", true);
-            form.querySelectorAll("button").forEach((item) => { item.disabled = false; });
-        }
+    document.getElementById("prepareTrueFalseButton").addEventListener("click", () => {
+        questionType.value = "single_choice";
+        questionOptions.value = "Vrai\nFaux";
+        updateQuestionTypeFields();
+        setManagementFeedback("Saisissez une seule affirmation, puis choisissez sa bonne réponse : Vrai ou Faux.");
     });
     questionType.addEventListener("change", updateQuestionTypeFields);
     questionOptions.addEventListener("input", renderCorrectAnswerChoices);

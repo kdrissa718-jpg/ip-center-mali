@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#092b59">
+    <meta name="robots" content="noindex, nofollow">
     <title>Gestion des parcours - IP Center Mali</title>
     <link rel="icon" type="image/png" href="logo.png">
     <link rel="stylesheet" href="css/gestion_parcours.css">
@@ -54,14 +55,14 @@
 
             <section class="management-card">
                 <h2 id="questionFormHeading">Ajouter un exercice</h2>
-                <p>Les réponses à choix sont corrigées automatiquement. Les réponses écrites sont envoyées au professeur ou à l’administration pour correction.</p>
+                <p>Les réponses à choix sont corrigées automatiquement. Les réponses écrites sont envoyées au professeur ou à l’administration pour correction. Pour un exercice Vrai/Faux à plusieurs affirmations, enregistrez une affirmation par question afin que chaque réponse apparaisse à côté de son énoncé.</p>
                 <form id="questionForm">
                     <label for="lessonSelect">Leçon concernée</label>
                     <select id="lessonSelect" name="lesson_id" required>
                         <option value="">Ajoutez d’abord une leçon</option>
                     </select>
                     <label for="questionPrompt">Énoncé</label>
-                    <textarea id="questionPrompt" name="prompt" rows="3" maxlength="2000" required></textarea>
+                    <textarea id="questionPrompt" name="prompt" rows="3" maxlength="2000" placeholder="Saisissez une seule question ou affirmation." required></textarea>
                     <label for="questionType">Type de réponse</label>
                     <select id="questionType" name="question_type">
                         <option value="single_choice">Choix unique</option>
@@ -71,6 +72,7 @@
                     <div id="choiceFields">
                         <label for="questionOptions">Choix proposés (un par ligne, au moins deux)</label>
                         <textarea id="questionOptions" rows="5" placeholder="Choix A&#10;Choix B&#10;Choix C"></textarea>
+                        <button id="prepareTrueFalseButton" class="secondary-item" type="button">Préparer les choix Vrai/Faux</button>
                         <fieldset id="correctAnswerFields">
                             <legend>Réponse(s) correcte(s)</legend>
                             <p>Ajoutez les choix ci-dessus pour sélectionner la correction.</p>
@@ -89,10 +91,6 @@
             <div id="lessonList" class="managed-lessons"></div>
         </section>
 
-        <section class="management-card">
-            <h2>Réponses des étudiants</h2>
-            <div id="studentAnswers" class="managed-lessons"></div>
-        </section>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

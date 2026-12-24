@@ -3,6 +3,11 @@
 const formationId = new URLSearchParams(window.location.search).get("formation");
 const requestedLessonId = new URLSearchParams(window.location.search).get("lesson");
 const previewRequested = new URLSearchParams(window.location.search).get("preview") === "1";
+const requestedStudentId = new URLSearchParams(window.location.search).get("student");
+const SUBMISSION_BUCKET = "formation-submissions";
+const MAX_SUBMISSION_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_SUBMISSION_FILES = 8;
+const ALLOWED_SUBMISSION_EXTENSIONS = new Set(["doc", "docx", "xls", "xlsx", "ppt", "pptx", "accdb", "mdb", "pub", "pkt", "pdf", "zip", "png", "jpg", "jpeg", "txt"]);
 const lessonList = document.getElementById("lessonList");
 const lessonPanel = document.getElementById("lessonPanel");
 const learningFeedback = document.getElementById("learningFeedback");
@@ -52,6 +57,40 @@ function renderLessonList() {
             completed ? "Terminée" : progress?.status === "pending_correction" ? "Correction en attente" : locked ? "À débloquer" : progress?.status === "rejected" ? "À reprendre" : "À faire",
             "lesson-state"
         ));
+        if (adminPreview) {
+            const setLevelButton = createTextElement("button", "Définir comme étape actuelle", "set-learning-level");
+            setLevelButton.type = "button";
+            setLevelButton.setAttribute("aria-label", `Définir ${lesson.title} comme étape actuelle`);
+            setLevelButton.addEventListener("click", async (event) => {
+                event.stopPropagation();
+                setLevelButton.disabled = true;
+                setLearningFeedback("Mise à jour de la progression…");
+                try {
+                    const { error } = await window.supabaseClient.rpc("admin_set_formation_student_level", {
+                        p_student_id: currentStudentId,
+                        p_lesson_id: lesson.id
+                    });
+                    if (error) throw error;
+                    progressByLesson = new Map([...progressByLesson].filter(([lessonId]) => {
+                        const idx = lessons.findIndex((item) => String(item.id) === String(lessonId));
+                        return idx >= 0 && idx < index;
+                    }));
+                    for (const priorLesson of lessons.slice(0, index)) {
+                        progressByLesson.set(priorLesson.id, { status: "passed", score_correct: 0, score_total: 0 });
+                    }
+                    activeLessonId = lesson.id;
+                    renderLessonList();
+                    renderActiveLesson();
+                    setLearningFeedback(`Progression définie à l’étape ${index + 1} : ${lesson.title}.`);
+                } catch (error) {
+                    console.error("Mise à jour de la progression impossible :", error);
+                    setLearningFeedback(error.message || "Impossible de définir cette étape.", true);
+                    setLevelButton.disabled = false;
+                }
+            });
+            setLevelButton.classList.add("set-learning-level");
+            item.appendChild(setLevelButton);
+        }
         button.addEventListener("click", () => {
             activeLessonId = lesson.id;
             renderLessonList();
@@ -74,7 +113,6 @@ function renderQuestion(question, index, savedAnswer) {
         textarea.name = question.id;
         textarea.required = true;
         textarea.maxLength = 5000;
-        textarea.disabled = adminPreview;
         textarea.placeholder = "Écrivez votre réponse ici...";
         textarea.value = typeof savedAnswer === "string" ? savedAnswer : "";
         fieldset.appendChild(textarea);
@@ -93,7 +131,6 @@ function renderQuestion(question, index, savedAnswer) {
         input.name = question.id;
         input.value = option;
         input.checked = savedValues.includes(option);
-        input.disabled = adminPreview;
         input.setAttribute("aria-label", option);
         label.append(input, document.createTextNode(option));
         fieldset.appendChild(label);
@@ -111,7 +148,7 @@ function renderActiveLesson() {
     if (adminPreview) {
         lessonPanel.appendChild(createTextElement(
             "p",
-            "Aperçu administrateur en lecture seule : aucune réponse ni progression ne sera enregistrée.",
+            "Les réponses envoyées seront enregistrées dans la progression de l’apprenant sélectionné.",
             "lesson-result"
         ));
     }
@@ -149,26 +186,20 @@ function renderActiveLesson() {
             "lesson-result"
         ));
         if (previousProgress.correction) lessonPanel.appendChild(createTextElement("p", `Correction : ${previousProgress.correction}`, "lesson-result"));
+        if (adminPreview) {
+            const validateButton = createTextElement("button", "Valider cette étape", "submit-lesson");
+            validateButton.type = "button";
+            validateButton.addEventListener("click", () => validateAdminProgress(lesson, validateButton));
+            lessonPanel.appendChild(validateButton);
+        }
     } else if (previousProgress?.status === "rejected") {
         lessonPanel.appendChild(createTextElement("p", `Cette étape est à reprendre.${previousProgress.correction ? ` Correction : ${previousProgress.correction}` : " Corrigez vos réponses pour continuer."}`, "lesson-result is-error"));
     }
+    if (previousProgress?.answers?.__attachments?.length) {
+        renderSubmissionAttachments(lessonPanel, previousProgress.answers.__attachments);
+    }
 
-    if (adminPreview) {
-        if (lessonQuestions.length) {
-            const previewQuestions = document.createElement("div");
-            previewQuestions.className = "lesson-quiz preview-quiz";
-            lessonQuestions.forEach((question, index) => {
-                previewQuestions.appendChild(renderQuestion(question, index, null));
-            });
-            lessonPanel.appendChild(previewQuestions);
-        } else {
-            lessonPanel.appendChild(createTextElement(
-                "p",
-                "Aucun exercice n’est associé à cette leçon.",
-                "lesson-result"
-            ));
-        }
-    } else if (isCurrentLesson && previousProgress?.status !== "pending_correction") {
+    if (isCurrentLesson && previousProgress?.status !== "pending_correction") {
         const form = document.createElement("form");
         form.className = "lesson-quiz";
         lessonQuestions.forEach((question, index) => {
@@ -178,6 +209,18 @@ function renderActiveLesson() {
                 previousProgress?.answers?.[question.id]
             ));
         });
+        if (lessonQuestions.some((question) => question.question_type === "text")) {
+            const uploadLabel = createTextElement("label", "Joindre les fichiers du cas pratique (facultatif)", "submission-upload-label");
+            const upload = document.createElement("input");
+            upload.type = "file";
+            upload.name = "submissionFiles";
+            upload.multiple = true;
+            upload.accept = ".doc,.docx,.xls,.xlsx,.ppt,.pptx,.accdb,.mdb,.pub,.pkt,.pdf,.zip,.png,.jpg,.jpeg,.txt";
+            upload.setAttribute("aria-label", "Fichiers à joindre à la réponse écrite");
+            uploadLabel.appendChild(upload);
+            uploadLabel.appendChild(createTextElement("small", "Word, Excel, PowerPoint, Access (.accdb, .mdb), Publisher (.pub), Packet Tracer, PDF, ZIP, images et fichiers texte. 20 Mo maximum par fichier, 8 fichiers par étape."));
+            form.appendChild(uploadLabel);
+        }
         const submitButton = document.createElement("button");
         submitButton.type = "submit";
         submitButton.className = "submit-lesson";
@@ -221,6 +264,85 @@ function renderActiveLesson() {
     }
 }
 
+function renderSubmissionAttachments(container, attachments) {
+    if (!attachments.length) return;
+    const list = document.createElement("ul");
+    list.className = "submission-attachments";
+    attachments.forEach((attachment) => {
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.textContent = attachment.name || "Fichier joint";
+        link.href = "#";
+        link.addEventListener("click", async (event) => {
+            event.preventDefault();
+            try {
+                const { data, error } = await window.supabaseClient.storage
+                    .from(SUBMISSION_BUCKET).createSignedUrl(attachment.path, 3600, { download: attachment.name || true });
+                if (error) throw error;
+                window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+            } catch (error) {
+                setLearningFeedback(error.message || "Impossible d’ouvrir le fichier joint.", true);
+            }
+        });
+        item.appendChild(link);
+        list.appendChild(item);
+    });
+    container.appendChild(list);
+}
+
+async function uploadSubmissionFiles(files, existingAttachments, lesson) {
+    const selectedFiles = [...files];
+    if (existingAttachments.length + selectedFiles.length > MAX_SUBMISSION_FILES) {
+        throw new Error(`Joignez au maximum ${MAX_SUBMISSION_FILES} fichiers à cette étape.`);
+    }
+    const attachments = [...existingAttachments];
+    for (const file of selectedFiles) {
+        const extension = file.name.split(".").pop()?.toLowerCase();
+        if (!extension || !ALLOWED_SUBMISSION_EXTENSIONS.has(extension)) {
+            throw new Error(`Le format « ${file.name} » n’est pas accepté.`);
+        }
+        if (file.size > MAX_SUBMISSION_FILE_BYTES) {
+            throw new Error(`« ${file.name} » dépasse la limite de 20 Mo.`);
+        }
+    }
+    for (const file of selectedFiles) {
+        const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-120);
+        const path = `${currentStudentId}/${formationId}/${lesson.id}/${crypto.randomUUID()}-${safeName}`;
+        const { error } = await window.supabaseClient.storage.from(SUBMISSION_BUCKET)
+            .upload(path, file, { upsert: false, contentType: file.type || "application/octet-stream" });
+        if (error) throw error;
+        attachments.push({ path, name: file.name, size: file.size });
+    }
+    return attachments;
+}
+
+async function validateAdminProgress(lesson, button) {
+    button.disabled = true;
+    setLearningFeedback("Validation de l’étape...");
+    try {
+        const { error } = await window.supabaseClient.rpc("grade_formation_lesson_progress", {
+            p_student_id: currentStudentId,
+            p_lesson_id: lesson.id,
+            p_passed: true,
+            p_correction: null
+        });
+        if (error) throw error;
+        const progress = progressByLesson.get(lesson.id);
+        progressByLesson.set(lesson.id, { ...progress, status: "passed", correction: null });
+        const nextLesson = lessons[lessons.findIndex((item) => item.id === lesson.id) + 1];
+        activeLessonId = nextLesson?.id || lesson.id;
+        renderLessonList();
+        renderActiveLesson();
+        setLearningFeedback(nextLesson
+            ? "Étape validée. La suivante est maintenant accessible."
+            : "Étape validée. Toutes les étapes du parcours sont terminées.");
+    } catch (error) {
+        console.error("Validation de la progression impossible :", error);
+        setLearningFeedback(error.message || "Impossible de valider cette étape.", true);
+        button.disabled = false;
+    }
+}
+
 async function downloadFormationCertificate(button) {
     button.disabled = true;
     setLearningFeedback("Préparation de votre attestation...");
@@ -248,6 +370,8 @@ async function submitLesson(event, lesson, lessonQuestions) {
     const form = event.currentTarget;
     const button = form.querySelector('button[type="submit"]');
     const answers = {};
+    const priorAttachments = progressByLesson.get(lesson.id)?.answers?.__attachments || [];
+    const fileInput = form.querySelector('input[name="submissionFiles"]');
 
     for (const question of lessonQuestions) {
         const fields = [...form.elements].filter((field) => field.name === question.id);
@@ -272,10 +396,17 @@ async function submitLesson(event, lesson, lessonQuestions) {
     button.disabled = true;
     setLearningFeedback("Enregistrement de vos réponses...");
     try {
-        const { data, error } = await window.supabaseClient.rpc("submit_formation_lesson", {
-            p_lesson_id: lesson.id,
-            p_answers: answers
-        });
+        answers.__attachments = await uploadSubmissionFiles(fileInput?.files || [], priorAttachments, lesson);
+        const { data, error } = adminPreview
+            ? await window.supabaseClient.rpc("admin_submit_formation_lesson", {
+                p_student_id: currentStudentId,
+                p_lesson_id: lesson.id,
+                p_answers: answers
+            })
+            : await window.supabaseClient.rpc("submit_formation_lesson", {
+                p_lesson_id: lesson.id,
+                p_answers: answers
+            });
         if (error) throw error;
 
         progressByLesson.set(lesson.id, {
@@ -341,7 +472,16 @@ async function loadLearningPath() {
     currentStudentNumber = profile?.student_number || null;
     adminPreview = previewRequested && profile?.status === "Actif" && role === "admin";
     if (adminPreview) {
-        currentStudentId = null;
+        if (!requestedStudentId) throw new Error("Choisissez un apprenant depuis le tableau de bord admin.");
+        const { data: selectedStudent, error: selectedStudentError } = await client
+            .from("profiles").select("id, role, status, student_number")
+            .eq("id", requestedStudentId).maybeSingle();
+        if (selectedStudentError) throw selectedStudentError;
+        if (!selectedStudent || selectedStudent.role !== "student" || selectedStudent.status !== "Actif") {
+            throw new Error("L’apprenant sélectionné est introuvable ou inactif.");
+        }
+        currentStudentId = selectedStudent.id;
+        currentStudentNumber = selectedStudent.student_number;
         const backLink = document.querySelector(".back-link");
         if (backLink) {
             backLink.href = "dashboard_admin.html";
@@ -350,7 +490,12 @@ async function loadLearningPath() {
     } else if (profile?.status !== "Actif" || role !== "student") {
         throw new Error("Un compte étudiant actif est nécessaire pour suivre ce parcours.");
     }
-    if (!formation || (!adminPreview && !access)) {
+    const { data: targetAccess, error: targetAccessError } = adminPreview
+        ? await client.from("student_formation_access").select("formation_id")
+            .eq("student_id", currentStudentId).eq("formation_id", formationId).maybeSingle()
+        : { data: access, error: null };
+    if (targetAccessError) throw targetAccessError;
+    if (!formation || !targetAccess) {
         throw new Error("Vous devez être inscrit à cette formation pour accéder aux leçons.");
     }
     if (!adminPreview && formation.is_open === false) {
@@ -369,16 +514,17 @@ async function loadLearningPath() {
             .select("id, formation_id, title, content, video_url, position")
             .eq("formation_id", formationId)
             .order("position", { ascending: true }),
-        adminPreview
-            ? Promise.resolve({ data: [], error: null })
-            : client.from("formation_lesson_progress")
+        client.from("formation_lesson_progress")
                 .select("lesson_id, answers, score_correct, score_total, submitted_at, status, correction")
                 .eq("student_id", currentStudentId)
     ]);
     if (lessonError) throw lessonError;
     if (progressError) throw progressError;
 
-    lessons = lessonData || [];
+    lessons = await Promise.all((lessonData || []).map(async (lesson) => ({
+        ...lesson,
+        video_url: await window.ipCenterStorage.signedUrl("formation-files", lesson.video_url)
+    })));
     progressByLesson = new Map((progressData || []).map((progress) => [
         progress.lesson_id,
         progress
@@ -395,9 +541,7 @@ async function loadLearningPath() {
     (questionData || []).forEach((question) => {
         questionsByLesson.get(question.lesson_id)?.push(question);
     });
-    if (!adminPreview) {
-        lessons = lessons.filter((lesson) => (questionsByLesson.get(lesson.id) || []).length > 0);
-    }
+    lessons = lessons.filter((lesson) => (questionsByLesson.get(lesson.id) || []).length > 0);
 
     const firstIncomplete = getFirstIncompleteIndex();
     const requestedIndex = lessons.findIndex((lesson) => String(lesson.id) === String(requestedLessonId));

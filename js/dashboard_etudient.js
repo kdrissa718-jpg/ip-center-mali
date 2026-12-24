@@ -35,6 +35,15 @@ async function logout(event) {
             return exerciseSubmissions;
         }
 
+        function secureExternalUrl(value) {
+            try {
+                const url = new URL(String(value || ""));
+                return url.protocol === "https:" ? url.href : "";
+            } catch {
+                return "";
+            }
+        }
+
         function mapCourse(row) {
             return {
                 id: row.id,
@@ -46,12 +55,32 @@ async function logout(event) {
                 teacherEmail: row.teacher_email || '',
                 price: Number(row.price || 0),
                 thumbnail: row.thumbnail_url || '',
-                youtubeUrl: row.youtube_url || '',
+                youtubeUrl: secureExternalUrl(row.youtube_url),
                 videoUrl: row.video_url || '',
                 pdfUrl: row.pdf_url || '',
                 exercises: Array.isArray(row.exercises) ? row.exercises : [],
                 createdAt: row.created_at,
                 isOpen: row.is_open !== false
+            };
+        }
+
+        async function prepareCourseResources(row) {
+            if (row.is_open === false) return row;
+            return {
+                ...row,
+                thumbnail_url: await window.ipCenterStorage.signedUrl('course-files', row.thumbnail_url),
+                video_url: await window.ipCenterStorage.signedUrl('course-files', row.video_url),
+                pdf_url: await window.ipCenterStorage.signedUrl('course-files', row.pdf_url)
+            };
+        }
+
+        async function prepareFormationResources(formation) {
+            if (formation.is_open === false) return formation;
+            return {
+                ...formation,
+                couverture_url: await window.ipCenterStorage.signedUrl('formation-files', formation.couverture_url),
+                video_url: await window.ipCenterStorage.signedUrl('formation-files', formation.video_url),
+                pdf_url: await window.ipCenterStorage.signedUrl('formation-files', formation.pdf_url)
             };
         }
 
@@ -167,9 +196,15 @@ async function logout(event) {
             }
 
             formationsCatalogue.clear();
-            const publishedFormations = (formationResult.data || []).map((formation) => {
+            const displayFormations = await Promise.all(
+                (formationResult.data || []).map(prepareFormationResources)
+            );
+            const publishedFormations = displayFormations.map((formation) => {
                 const formationId = String(formation.id);
-                formationsCatalogue.set(formationId, formation);
+                const sourceFormation = (formationResult.data || []).find(
+                    (item) => String(item.id) === formationId
+                );
+                formationsCatalogue.set(formationId, sourceFormation);
                 return {
                     id: `formation-${formationId}`,
                     formationId,
@@ -192,7 +227,9 @@ async function logout(event) {
             });
 
             courses = [
-                ...(courseResult.data || []).map(mapCourse),
+                ...await Promise.all(
+                    (courseResult.data || []).map(async (row) => mapCourse(await prepareCourseResources(row)))
+                ),
                 ...publishedFormations
             ];
             renderQuestionCourseOptions();
@@ -210,9 +247,7 @@ async function logout(event) {
                 })
                 .filter(Boolean);
 
-            const formationById = new Map(
-                (formationResult.data || []).map((formation) => [String(formation.id), formation])
-            );
+            const formationById = new Map(displayFormations.map((formation) => [String(formation.id), formation]));
             (formationAccessResult.data || []).forEach((access) => {
                 const formation = formationById.get(String(access.formation_id));
                 if (!formation) return;
@@ -486,8 +521,8 @@ async function logout(event) {
                 const courseAction = !isOpen
                     ? '<button class="buy-btn" type="button" disabled>Cours fermé</button>'
                     : course.isFormation
-                        ? `<button class="buy-btn" type="button" data-action="open-formation" data-formation-id="${escapeHtml(course.formationId)}">Accéder au cours</button>`
-                        : `<button class="buy-btn" type="button" data-action="buy-course" data-course-id="${escapeHtml(course.id)}">Acheter</button>`;
+                        ? `<button class="buy-btn" type="button" data-action="open-formation" data-formation-id="${escapeHtml(course.formationId)}">Accéder gratuitement</button>`
+                        : `<button class="buy-btn" type="button" data-action="buy-course" data-course-id="${escapeHtml(course.id)}">S’inscrire gratuitement</button>`;
                 const categoryHtml = course.category
                     ? `<p><strong>Catégorie :</strong> ${escapeHtml(course.category)}</p>`
                     : '';
@@ -518,7 +553,7 @@ async function logout(event) {
                         ${descriptionHtml}
                         <p><strong>Professeur :</strong> ${escapeHtml(course.teacher)}</p>
                         <div class="course-meta">
-                            <span>${Number(course.price || 0).toLocaleString('fr-FR')} FCFA</span>
+                            <span>Gratuit</span>
                             ${courseAction}
                         </div>
                         ${exercisesHtml}
@@ -583,7 +618,9 @@ async function logout(event) {
 
                 const formationCourses = courses.filter((course) => course.isFormation);
                 courses = [
-                    ...(data || []).map(mapCourse),
+                    ...await Promise.all(
+                        (data || []).map(async (row) => mapCourse(await prepareCourseResources(row)))
+                    ),
                     ...formationCourses
                 ];
                 renderQuestionCourseOptions();
@@ -766,7 +803,7 @@ async function logout(event) {
             renderPurchases();
             renderOverview();
             showSection('my');
-            alert('Cours ajouté à vos achats.');
+            alert('Cours ajouté à vos cours. Vous pouvez y accéder gratuitement.');
         }
 
         async function chargerCatalogueFormations(formationId) {
@@ -852,14 +889,14 @@ async function logout(event) {
                     }
                     const prix = document.createElement('p');
                     prix.className = 'dashboard-formation-price';
-                    prix.textContent = `${Number(formation.prix || 0).toLocaleString('fr-FR')} FCFA`;
+                    prix.textContent = 'Gratuit';
                     carte.appendChild(prix);
                     const action = document.createElement('button');
                     action.type = 'button';
                     action.className = 'buy-btn';
                     action.dataset.action = 'open-formation';
                     action.dataset.formationId = String(formation.id);
-                    action.textContent = 'Accéder à la formation';
+                    action.textContent = 'Accéder gratuitement';
                     action.disabled = !isOpen;
                     carte.appendChild(action);
                     grille.appendChild(carte);
@@ -928,13 +965,11 @@ async function logout(event) {
             container.innerHTML = purchases.map((purchase) => {
                 const purchaseIndex = purchases.indexOf(purchase);
                 const isOpen = purchase.isOpen !== false;
-                const priceHtml = purchase.formationType
-                    ? ''
-                    : `<p><strong>Prix :</strong> ${Number(purchase.price || 0).toLocaleString('fr-FR')} FCFA</p>`;
+                const priceHtml = '<p><strong>Accès :</strong> Gratuit</p>';
                 const learningPathButton = purchase.formationType
                     ? `<button class="buy-btn" type="button" ${isOpen ? `data-action="start-formation" data-formation-id="${escapeHtml(purchase.id)}"` : 'disabled'}>Continuer le parcours</button>`
                     : '';
-                const thumbnailHtml = purchase.thumbnail
+                const thumbnailHtml = isOpen && purchase.thumbnail
                     ? `<img class="purchase-thumbnail" src="${escapeHtml(purchase.thumbnail)}" alt="Couverture : ${escapeHtml(purchase.title)}">`
                     : '';
                 const categoryHtml = purchase.category

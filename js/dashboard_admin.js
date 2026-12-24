@@ -112,7 +112,7 @@ function safeDisplayUrl(value) {
     try {
         const url = new URL(value);
 
-        return ["http:", "https:"].includes(url.protocol)
+        return url.protocol === "https:"
             ? url.href
             : "";
     } catch {
@@ -1094,7 +1094,7 @@ function optionalUrl(value, label) {
     try {
         const url = new URL(trimmed);
 
-        if (!["http:", "https:"].includes(url.protocol)) {
+        if (url.protocol !== "https:") {
             throw new Error("Protocole invalide");
         }
 
@@ -1102,7 +1102,7 @@ function optionalUrl(value, label) {
 
     } catch {
         throw new Error(
-            `Le lien « ${label} » n'est pas une URL valide.`
+            `Le lien « ${label} » doit être une URL HTTPS valide.`
         );
     }
 }
@@ -1209,7 +1209,7 @@ async function uploadFormationFile(inputId, maxSizeMB, allowedTypes) {
 
     if (!urlData?.publicUrl) {
         throw new Error(
-            "Aucune URL publique n'a été retournée pour le fichier."
+            "Aucune URL de fichier n'a été retournée."
         );
     }
 
@@ -1409,10 +1409,26 @@ async function loadFormationsFromSupabase() {
 
         if (error) throw error;
 
-        formations = Array.isArray(data) ? data : [];
+        formations = await Promise.all((Array.isArray(data) ? data : []).map(async (formation) => ({
+            ...formation,
+            displayCouvertureUrl: await window.ipCenterStorage.signedUrl(
+                FORMATION_STORAGE_BUCKET,
+                formation.couverture_url
+            ),
+            displayVideoUrl: await window.ipCenterStorage.signedUrl(
+                FORMATION_STORAGE_BUCKET,
+                formation.video_url
+            ),
+            displayPdfUrl: await window.ipCenterStorage.signedUrl(
+                FORMATION_STORAGE_BUCKET,
+                formation.pdf_url
+            )
+        })));
 
         if (window.ModalitePlaylist) {
-            const playlists = await window.ModalitePlaylist.load(formations, client);
+            const playlists = await window.ModalitePlaylist.load(formations, client, {
+                showClosedContent: true
+            });
             formations.forEach((formation) => {
                 formation.playlist = playlists.get(String(formation.id)) || { courses: [], lessons: [] };
             });
@@ -1474,21 +1490,15 @@ function renderFormationsAdmin() {
             formation.duree || "Non précisée"
         );
 
-        const image = safeDisplayUrl(
-            formation.couverture_url
-        );
+        const image = safeDisplayUrl(formation.displayCouvertureUrl || formation.couverture_url);
 
-        const video = safeDisplayUrl(
-            formation.video_url
-        );
+        const video = safeDisplayUrl(formation.displayVideoUrl || formation.video_url);
 
         const youtube = safeDisplayUrl(
             formation.youtube_url
         );
 
-        const pdf = safeDisplayUrl(
-            formation.pdf_url
-        );
+        const pdf = safeDisplayUrl(formation.displayPdfUrl || formation.pdf_url);
 
         const formationId = escapeHtml(
             String(formation.id ?? "")
@@ -1757,8 +1767,24 @@ function renderLearningPathOptions() {
     updateLearningPathLinks();
 }
 
+function renderLearningStudentOptions() {
+    const select = document.getElementById("adminLearningStudent");
+    if (!select) return;
+    const selectedId = select.value;
+    select.replaceChildren(new Option("Choisir un apprenant", ""));
+    users.filter((user) => user.role === "student").forEach((user) => {
+        select.appendChild(new Option(
+            `${user.name}${user.studentNumber ? ` — ${user.studentNumber}` : ""}`,
+            user.id
+        ));
+    });
+    if (users.some((user) => user.id === selectedId && user.role === "student")) select.value = selectedId;
+    updateLearningPathLinks();
+}
+
 function updateLearningPathLinks() {
     const formationId = document.getElementById("adminLearningFormation")?.value;
+    const studentId = document.getElementById("adminLearningStudent")?.value;
     const manageLink = document.getElementById("manageLearningPathLink");
     const previewLink = document.getElementById("previewLearningPathLink");
     const hasFormation = Boolean(formationId);
@@ -1771,15 +1797,17 @@ function updateLearningPathLinks() {
     }
     if (previewLink) {
         previewLink.href = hasFormation
-            ? `parcours-formation.html?formation=${encodeURIComponent(formationId)}&preview=1`
+            ? `parcours-formation.html?formation=${encodeURIComponent(formationId)}&preview=1&student=${encodeURIComponent(studentId || "")}`
             : "dashboard_admin.html";
-        previewLink.setAttribute("aria-disabled", String(!hasFormation));
-        previewLink.classList.toggle("is-disabled", !hasFormation);
+        previewLink.setAttribute("aria-disabled", String(!hasFormation || !studentId));
+        previewLink.classList.toggle("is-disabled", !hasFormation || !studentId);
     }
 }
 
 function bindLearningPathTools() {
     document.getElementById("adminLearningFormation")
+        ?.addEventListener("change", updateLearningPathLinks);
+    document.getElementById("adminLearningStudent")
         ?.addEventListener("change", updateLearningPathLinks);
     ["manageLearningPathLink", "previewLearningPathLink"].forEach((id) => {
         document.getElementById(id)?.addEventListener("click", (event) => {
@@ -2417,6 +2445,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderAll();
     populateCertificateRecipients();
     populateCertificateFormations();
+    renderLearningStudentOptions();
     loadAdminCertificates().catch((error) => {
         console.error("Chargement des attestations impossible :", error);
         setCertificateAwardFeedback(

@@ -1,0 +1,638 @@
+.formation-responses-page {
+    min-height: 100vh;
+    margin: 0;
+    background: #f2f5fa;
+    color: #172a47;
+    font-family: Arial, sans-serif;
+}
+
+.formation-responses-page-header {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr) minmax(180px, 1fr);
+    align-items: center;
+    gap: 24px;
+    padding: 22px max(24px, calc((100% - 1160px) / 2));
+    background: #123c72;
+    color: #fff;
+}
+
+.formation-responses-page-header > a {
+    justify-self: start;
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.formation-responses-page-header > a:hover {
+    text-decoration: underline;
+}
+
+.formation-responses-page-header > div {
+    grid-column: 2;
+}
+
+.formation-responses-page-header p {
+    margin: 0 0 5px;
+    color: #c7dcf8;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.formation-responses-page-header h1 {
+    margin: 0 0 6px;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+}
+
+.formation-responses-page-header > div > span {
+    color: #e0eaf7;
+    font-size: 0.9rem;
+}
+
+.formation-responses-page .primary-btn {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 9px;
+    background: #24599a;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.formation-responses-page .primary-btn:hover {
+    background: #184779;
+}
+
+.formation-responses-page .primary-btn:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.formation-responses-page-main {
+    width: min(1160px, calc(100% - 32px));
+    margin: 28px auto 48px;
+}
+
+.formation-responses-panel {
+    margin-top: 26px;
+    padding: clamp(18px, 3vw, 28px);
+    border: 1px solid #dce5f1;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 14px 36px rgba(15, 35, 65, 0.06);
+}
+
+.formation-responses-heading,
+.formation-answer-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.formation-responses-heading {
+    margin-bottom: 18px;
+}
+
+.formation-responses-heading h3 {
+    margin: 0 0 6px;
+    color: #142b4e;
+    font-size: 1.25rem;
+}
+
+.formation-responses-heading p {
+    color: #65758c;
+    line-height: 1.55;
+}
+
+.formation-responses-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.formation-responses-filters label {
+    display: grid;
+    min-width: min(100%, 220px);
+    gap: 6px;
+    color: #41536d;
+    font-size: 0.84rem;
+    font-weight: 750;
+}
+
+.formation-responses-filters select {
+    min-height: 42px;
+    padding: 8px 11px;
+    border: 1px solid #d4deeb;
+    border-radius: 9px;
+    background: #fff;
+    color: #172a47;
+    font: inherit;
+}
+
+.formation-response-feedback {
+    min-height: 1.4em;
+    margin: 0 0 12px;
+    color: #62718a;
+    font-size: 0.84rem;
+}
+
+.formation-response-feedback.is-error {
+    color: #b42318;
+}
+
+.formation-answer-list {
+    display: grid;
+    gap: 16px;
+}
+
+.formation-answer-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #dfe7f1;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(18, 36, 67, 0.035);
+}
+
+.formation-answer-card-header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid #edf1f6;
+    background: linear-gradient(110deg, #f8fbff, #fff);
+}
+
+.formation-answer-formation {
+    margin: 0 0 5px;
+    color: #31639d;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.formation-answer-heading h3 {
+    margin: 0;
+    color: #172a47;
+    font-size: 1.08rem;
+    line-height: 1.35;
+}
+
+.formation-answer-status {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.formation-answer-status::before {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    content: "";
+}
+
+.formation-answer-status.is-pending {
+    background: #fff4d6;
+    color: #8a5a00;
+}
+
+.formation-answer-status.is-passed {
+    background: #e4f7eb;
+    color: #187144;
+}
+
+.formation-answer-status.is-rejected {
+    background: #fff0ed;
+    color: #b93824;
+}
+
+.formation-answer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 14px 20px;
+    border-bottom: 1px solid #edf1f6;
+}
+
+.formation-answer-student-avatar {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 12px;
+    background: #eaf2ff;
+    color: #24569b;
+    font-size: 0.8rem;
+    font-weight: 850;
+}
+
+.formation-answer-student {
+    display: grid;
+    min-width: 130px;
+    gap: 2px;
+    margin-right: auto;
+}
+
+.formation-answer-student strong {
+    color: #203653;
+    font-size: 0.88rem;
+}
+
+.formation-answer-student small,
+.formation-answer-submitted {
+    color: #687991;
+    font-size: 0.78rem;
+}
+
+.formation-answer-submitted {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.formation-answer-score {
+    padding: 5px 9px;
+    border: 1px solid #dbe7f6;
+    border-radius: 8px;
+    background: #f5f9ff;
+    color: #315b8d;
+    font-size: 0.77rem;
+    font-weight: 750;
+}
+
+.formation-answer-body {
+    padding: 17px 20px 20px;
+}
+
+.formation-answer-body > h4,
+.formation-answer-files h4 {
+    margin: 0 0 11px;
+    color: #344963;
+    font-size: 0.83rem;
+    font-weight: 850;
+}
+
+.formation-answer-questions {
+    display: grid;
+    gap: 10px;
+}
+
+.formation-answer-question {
+    padding: 13px 15px;
+    border-left: 3px solid #83a9dc;
+    border-radius: 0 10px 10px 0;
+    background: #f6f9fd;
+}
+
+.formation-answer-question h4 {
+    margin: 0 0 7px;
+    color: #53657d;
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.formation-answer-question p,
+.formation-answer-correction p {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: #1f314a;
+    font-size: 0.91rem;
+    line-height: 1.65;
+    white-space: pre-wrap;
+}
+
+.formation-answer-files {
+    margin-top: 15px;
+}
+
+.formation-answer-files h4 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.formation-answer-files h4 span {
+    display: inline-grid;
+    min-width: 20px;
+    height: 20px;
+    place-items: center;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #eaf2ff;
+    color: #24569b;
+    font-size: 0.7rem;
+}
+
+.formation-answer-files ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.formation-answer-files button {
+    display: inline-flex;
+    max-width: 100%;
+    min-height: 38px;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border: 1px solid #d9e4f1;
+    border-radius: 9px;
+    background: #fff;
+    color: #315b8d;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.formation-answer-files button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.formation-answer-files button:hover {
+    border-color: #92b3dd;
+    background: #f6f9ff;
+}
+
+.formation-answer-files button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.formation-answer-correction {
+    margin: 0 20px 16px;
+    padding: 12px 14px;
+    border: 1px solid #c8e8d5;
+    border-radius: 10px;
+    background: #f0fbf4;
+    color: #17633c;
+}
+
+.formation-answer-correction strong {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 0.8rem;
+}
+
+.formation-answer-correction p {
+    color: #24543b;
+}
+
+.formation-answer-progression {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 10px;
+    margin: 0 20px 16px;
+    padding: 12px 14px;
+    border: 1px solid #dce5f1;
+    border-radius: 10px;
+    background: #f8fafd;
+}
+
+.formation-answer-progression label {
+    display: grid;
+    flex: 1 1 240px;
+    gap: 6px;
+    color: #3f526b;
+    font-size: 0.82rem;
+    font-weight: 750;
+}
+
+.formation-answer-progression select {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid #d3deea;
+    border-radius: 8px;
+    background: #fff;
+    color: #172a47;
+    font: inherit;
+}
+
+.formation-answer-progression-button {
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #c8d7ea;
+    border-radius: 8px;
+    background: #fff;
+    color: #315b8d;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 750;
+}
+
+.formation-answer-progression-button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.formation-answer-progression p {
+    flex-basis: 100%;
+    margin: 0;
+    color: #63748b;
+    font-size: 0.82rem;
+}
+
+.formation-answer-progression p.is-error {
+    color: #b42318;
+}
+
+.formation-answer-review {
+    display: grid;
+    gap: 12px;
+    margin: 0 20px 20px;
+    padding: 16px;
+    border: 1px solid #e0e8f2;
+    border-radius: 12px;
+    background: #f8fafd;
+}
+
+.formation-answer-review label {
+    display: grid;
+    gap: 6px;
+    color: #3f526b;
+    font-size: 0.82rem;
+    font-weight: 750;
+}
+
+.formation-answer-review textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid #d3deea;
+    border-radius: 8px;
+    background: #fff;
+    color: #172a47;
+    font: inherit;
+}
+
+.formation-answer-review textarea {
+    min-height: 84px;
+    resize: vertical;
+}
+
+.formation-answer-review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.formation-answer-review-actions button {
+    justify-self: start;
+    max-width: 100%;
+    min-height: 42px;
+    white-space: normal;
+    text-align: center;
+}
+
+.formation-answer-review-retry {
+    padding: 9px 14px;
+    border: 1px solid #f0b7b2;
+    border-radius: 8px;
+    background: #fff7f6;
+    color: #a12b22;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 750;
+}
+
+.formation-answer-review-actions button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.formation-answer-form-feedback {
+    margin: 0;
+    color: #63748b;
+    font-size: 0.82rem;
+}
+
+.formation-answer-form-feedback.is-error {
+    color: #b42318;
+}
+
+@media (max-width: 600px) {
+    .formation-responses-page-header {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        padding: 18px 16px;
+    }
+
+    .formation-responses-page-header > div {
+        grid-column: 1;
+    }
+
+    .formation-responses-page-main {
+        width: min(100% - 20px, 1160px);
+        margin-top: 14px;
+    }
+
+    .formation-answer-progression {
+        align-items: stretch;
+        flex-direction: column;
+        margin-right: 12px;
+        margin-left: 12px;
+    }
+
+    .formation-answer-progression-button {
+        width: 100%;
+    }
+
+    .formation-answer-review-actions {
+        display: grid;
+    }
+
+    .formation-answer-review-actions button {
+        width: 100%;
+    }
+}
+
+.formation-answer-empty-state {
+    padding: 20px;
+    border: 1px dashed #cbd8e7;
+    border-radius: 12px;
+    background: #f8fafd;
+    color: #66758a;
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+
+.formation-answer-empty-state.is-error {
+    border-color: #f3b7b2;
+    background: #fff8f7;
+    color: #a63025;
+}
+
+[data-formation-responses] button:focus-visible,
+[data-formation-responses] select:focus-visible,
+[data-formation-responses] textarea:focus-visible {
+    outline: 3px solid rgba(43, 108, 176, 0.35);
+    outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+    .formation-responses-panel {
+        padding: 16px;
+    }
+
+    .formation-responses-heading,
+    .formation-answer-card-header {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .formation-responses-heading .primary-btn {
+        align-self: flex-start;
+    }
+
+    .formation-answer-card-header,
+    .formation-answer-meta,
+    .formation-answer-body {
+        padding-right: 15px;
+        padding-left: 15px;
+    }
+
+    .formation-answer-meta {
+        align-items: flex-start;
+    }
+
+    .formation-answer-submitted {
+        width: 100%;
+        padding-left: 52px;
+    }
+
+    .formation-answer-correction,
+    .formation-answer-review {
+        margin-right: 15px;
+        margin-left: 15px;
+    }
+
+    .formation-answer-review button {
+        width: 100%;
+        justify-content: center;
+    }
+}

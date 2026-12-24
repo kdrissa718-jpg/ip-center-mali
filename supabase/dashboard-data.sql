@@ -830,14 +830,13 @@ create policy "Admins delete contact messages"
     on public.contact_messages for delete to authenticated
     using (public.dashboard_is_admin());
 
+-- Apply private_storage_access.sql after the access-control SQL files to add
+-- authenticated, row-aware downloads for this private bucket.
 insert into storage.buckets (id, name, public)
-values ('course-files', 'course-files', true)
-on conflict (id) do update set public = excluded.public;
+values ('course-files', 'course-files', false)
+on conflict (id) do update set public = false;
 
 drop policy if exists "Public can read course files" on storage.objects;
-create policy "Public can read course files"
-    on storage.objects for select to public
-    using (bucket_id = 'course-files');
 
 drop policy if exists "Teachers upload own course files" on storage.objects;
 create policy "Teachers upload own course files"
@@ -860,7 +859,10 @@ create policy "Teachers update own course files"
                 and public.dashboard_user_role() = 'teacher'
                 and public.dashboard_user_is_active()
             )
-            or public.dashboard_is_admin()
+            or (
+                public.dashboard_is_admin()
+                and public.dashboard_user_is_active()
+            )
         )
     )
     with check (
@@ -871,7 +873,10 @@ create policy "Teachers update own course files"
                 and public.dashboard_user_role() = 'teacher'
                 and public.dashboard_user_is_active()
             )
-            or public.dashboard_is_admin()
+            or (
+                public.dashboard_is_admin()
+                and public.dashboard_user_is_active()
+            )
         )
     );
 
@@ -886,6 +891,9 @@ create policy "Teachers delete own course files"
                 and public.dashboard_user_role() = 'teacher'
                 and public.dashboard_user_is_active()
             )
-            or public.dashboard_is_admin()
+            or (
+                public.dashboard_is_admin()
+                and public.dashboard_user_is_active()
+            )
         )
     );

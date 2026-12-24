@@ -24,6 +24,15 @@ async function logout(event) {
             return courses;
         }
 
+        async function prepareCourseResources(row) {
+            return {
+                ...row,
+                thumbnail_url: await window.ipCenterStorage.signedUrl('course-files', row.thumbnail_url),
+                video_url: await window.ipCenterStorage.signedUrl('course-files', row.video_url),
+                pdf_url: await window.ipCenterStorage.signedUrl('course-files', row.pdf_url)
+            };
+        }
+
         function mapCourse(row) {
             return {
                 id: row.id,
@@ -36,7 +45,7 @@ async function logout(event) {
                 teacherEmail: row.teacher_email || currentTeacher?.email || '',
                 price: Number(row.price || 0),
                 thumbnail: row.thumbnail_url || '',
-                youtubeUrl: row.youtube_url || '',
+                youtubeUrl: normalizeYoutubeEmbed(row.youtube_url),
                 videoUrl: row.video_url || '',
                 pdfUrl: row.pdf_url || '',
                 exercises: Array.isArray(row.exercises) ? row.exercises : [],
@@ -119,14 +128,18 @@ async function logout(event) {
             if (submissionResult.error) throw submissionResult.error;
             if (questionResult.error) throw questionResult.error;
 
-            courses = (courseResult.data || []).map(mapCourse);
+            courses = await Promise.all(
+                (courseResult.data || []).map(async (row) => mapCourse(await prepareCourseResources(row)))
+            );
             const formationIds = [...new Set(courses.map((course) => course.formationId).filter(Boolean).map(String))];
             if (formationIds.length && window.ModalitePlaylist) {
                 const { data: linkedFormations, error: formationError } = await client.from('formations')
                     .select('id, title, categorie, is_open, video_url, youtube_url')
                     .in('id', formationIds);
                 if (formationError) throw formationError;
-                const playlists = await window.ModalitePlaylist.load(linkedFormations || [], client);
+                const playlists = await window.ModalitePlaylist.load(linkedFormations || [], client, {
+                    showClosedContent: true
+                });
                 courses.forEach((course) => {
                     const formation = (linkedFormations || []).find((item) => String(item.id) === String(course.formationId));
                     if (formation) course.modality = {
@@ -200,7 +213,14 @@ async function logout(event) {
             if (!url) return '';
             const value = String(url).trim();
             const match = value.match(/(?:youtube\.com\/watch\?v=|youtube\.com\/embed\/|youtu\.be\/)([A-Za-z0-9_-]{11})/);
-            if (!match) return value;
+            if (!match) {
+                try {
+                    const parsed = new URL(value);
+                    return parsed.protocol === 'https:' ? parsed.href : '';
+                } catch {
+                    return '';
+                }
+            }
             return 'https://www.youtube.com/watch?v=' + match[1];
         }
 
@@ -238,9 +258,9 @@ async function logout(event) {
                         <img src="${youtubeThumbnail || 'https://img.youtube.com/vi/aqz-KE-bpKQ/hqdefault.jpg'}" alt="${escapeHtml(course.title)}">
                     </a>
                 ` : '';
-                const videoHtml = !course.youtubeUrl && course.videoUrl ? `<video controls src="${course.videoUrl}"></video>` : '';
-                const imageHtml = !course.youtubeUrl && course.thumbnail ? `<img src="${course.thumbnail}" alt="${escapeHtml(course.title)}">` : '';
-                const pdfHtml = course.pdfUrl ? `<a class="link-btn" href="${course.pdfUrl}" target="_blank" rel="noopener noreferrer">Ouvrir le PDF</a>` : '';
+                const videoHtml = !course.youtubeUrl && course.videoUrl ? `<video controls src="${escapeHtml(course.videoUrl)}"></video>` : '';
+                const imageHtml = !course.youtubeUrl && course.thumbnail ? `<img src="${escapeHtml(course.thumbnail)}" alt="${escapeHtml(course.title)}">` : '';
+                const pdfHtml = course.pdfUrl ? `<a class="link-btn" href="${escapeHtml(course.pdfUrl)}" target="_blank" rel="noopener noreferrer">Ouvrir le PDF</a>` : '';
 
                 const exercisesHtml = (course.exercises || []).map((exercise) => `
                     <div class="exercise-card">
@@ -456,10 +476,16 @@ async function logout(event) {
             const price = Number(priceValue);
             const exerciseText = document.getElementById('exerciseText').value.trim();
             const exerciseScore = Number(document.getElementById('exerciseScore').value || 20);
-            const youtubeUrl = normalizeYoutubeEmbed(document.getElementById('youtubeUrl').value);
+            const youtubeInput = document.getElementById('youtubeUrl').value.trim();
+            const youtubeUrl = normalizeYoutubeEmbed(youtubeInput);
             const imageFile = document.getElementById('courseImage').files[0];
             const videoFile = document.getElementById('courseVideo').files[0];
             const pdfFile = document.getElementById('coursePdf').files[0];
+
+            if (youtubeInput && !youtubeUrl) {
+                alert('Le lien vidéo doit être une URL HTTPS valide.');
+                return;
+            }
 
             if (!title || !category || !description || !teacher || !priceValue || !Number.isFinite(price) || price < 0) {
                 alert('Veuillez remplir les champs requis et saisir un prix valide.');
@@ -520,7 +546,7 @@ async function logout(event) {
                 if (error) throw error;
                 courseSaved = true;
 
-                courses.unshift(mapCourse(data));
+                courses.unshift(mapCourse(await prepareCourseResources(data)));
                 renderCourses();
                 renderStats();
                 document.getElementById('courseForm').reset();
@@ -537,8 +563,13 @@ async function logout(event) {
                     }
                 }
                 console.error('Enregistrement du cours impossible :', error);
-                setTeacherNotice(error.message || 'Impossible de publier le cours. Vérifiez votre connexion et réessayez.', true);
-                alert('Une erreur est survenue lors de l\'enregistrement du cours.');
+                const message = courseSaved
+                    ? 'Le cours est publié, mais ses fichiers n’ont pas pu être ouverts. Actualisez la page ou vérifiez la configuration du stockage.'
+                    : error.message || 'Impossible de publier le cours. Vérifiez votre connexion et réessayez.';
+                setTeacherNotice(message, true);
+                alert(courseSaved
+                    ? message
+                    : 'Une erreur est survenue lors de l\'enregistrement du cours.');
             } finally {
                 if (submitButton) {
                     submitButton.disabled = false;

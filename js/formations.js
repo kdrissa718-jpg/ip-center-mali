@@ -32,6 +32,7 @@ async function chargerFormations() {
     const conteneur = document.getElementById("formations");
     const recherche = document.getElementById("recherche-cours");
     const formationsInscrites = new Set();
+    let utilisateurActif = false;
 
     try {
         if (!window.supabaseClient) {
@@ -42,15 +43,19 @@ async function chargerFormations() {
         const utilisateurId = utilisateur?.id;
         let utilisateurRole = "";
         if (utilisateurId) {
-            const { data: profile } = await window.supabaseClient.from("profiles")
-                .select("role").eq("id", utilisateurId).maybeSingle();
+            const { data: profile, error: profileError } = await window.supabaseClient.from("profiles")
+                .select("role, status").eq("id", utilisateurId).maybeSingle();
+            if (profileError) throw profileError;
             utilisateurRole = profile?.role || "";
-            const { data: inscriptions, error: inscriptionError } = await window.supabaseClient
-                .from("student_formation_access")
-                .select("formation_id")
-                .eq("student_id", utilisateurId);
-            if (inscriptionError) throw inscriptionError;
-            (inscriptions || []).forEach((item) => formationsInscrites.add(String(item.formation_id)));
+            utilisateurActif = profile?.status === "Actif";
+            if (utilisateurActif && utilisateurRole === "student") {
+                const { data: inscriptions, error: inscriptionError } = await window.supabaseClient
+                    .from("student_formation_access")
+                    .select("formation_id")
+                    .eq("student_id", utilisateurId);
+                if (inscriptionError) throw inscriptionError;
+                (inscriptions || []).forEach((item) => formationsInscrites.add(String(item.formation_id)));
+            }
         }
 
         const { data, error } = await window.supabaseClient
@@ -59,17 +64,43 @@ async function chargerFormations() {
 
         if (error) throw error;
 
+        const peutSignerFichiers = utilisateurActif &&
+            ["student", "admin"].includes(utilisateurRole);
+        const formationsAffichage = await Promise.all((data || []).map(async (formation) => {
+            const displayFile = async (value) => {
+                if (!window.ipCenterStorage.isStorageUrl("formation-files", value)) {
+                    if (!value) return "";
+                    try {
+                        const url = new URL(String(value));
+                        return url.protocol === "https:" ? url.href : "";
+                    } catch {
+                        return "";
+                    }
+                }
+                if (!peutSignerFichiers ||
+                    (formation.is_open === false && utilisateurRole !== "admin")) {
+                    return "";
+                }
+                return window.ipCenterStorage.signedUrl("formation-files", value);
+            };
+            return {
+                ...formation,
+                displayCouvertureUrl: await displayFile(formation.couverture_url),
+                displayPdfUrl: await displayFile(formation.pdf_url)
+            };
+        }));
+
         const playlists = utilisateurId && window.ModalitePlaylist
-            ? await window.ModalitePlaylist.load(data || [], window.supabaseClient)
+            ? await window.ModalitePlaylist.load(formationsAffichage, window.supabaseClient)
             : new Map();
-        (data || []).forEach((formation) => {
+        formationsAffichage.forEach((formation) => {
             formation.playlist = playlists.get(String(formation.id)) || { courses: [], lessons: [] };
         });
 
         conteneur.innerHTML = "";
         message.textContent = "";
 
-        if (!data || data.length === 0) {
+        if (!formationsAffichage.length) {
             message.textContent =
                 "Aucune formation n'est disponible pour le moment.";
             return;
@@ -101,7 +132,7 @@ async function chargerFormations() {
             return connue || String(valeur).trim();
         };
 
-        data.forEach((formation) => {
+        formationsAffichage.forEach((formation) => {
             const carte = document.createElement("article");
             const isOpen = formation.is_open !== false;
             carte.className = `formation${isOpen ? "" : " is-closed"}`;
@@ -125,9 +156,9 @@ async function chargerFormations() {
             }
 
             // Image de couverture
-            if (formation.couverture_url) {
+            if (formation.displayCouvertureUrl) {
                 const image = document.createElement("img");
-                image.src = formation.couverture_url;
+                image.src = formation.displayCouvertureUrl;
                 image.alt = `Couverture : ${nomFormation}`;
                 image.loading = "lazy";
                 image.className = "formation-couverture";
@@ -192,9 +223,7 @@ async function chargerFormations() {
                 const prix = document.createElement("p");
                 prix.className = "formation-prix";
 
-                prix.textContent =
-                    Number(formation.prix).toLocaleString("fr-FR") +
-                    " FCFA";
+                prix.textContent = "Gratuit";
 
                 carte.appendChild(prix);
             }
@@ -210,9 +239,9 @@ async function chargerFormations() {
             etapeDescription.appendChild(indicateur);
             if (blocDescription) etapeDescription.appendChild(blocDescription);
 
-            if (formation.pdf_url) {
+            if (formation.displayPdfUrl) {
                 const pdf = document.createElement("a");
-                pdf.href = formation.pdf_url;
+                pdf.href = formation.displayPdfUrl;
                 pdf.textContent = "📄 Consulter le support PDF";
                 pdf.target = "_blank";
                 pdf.rel = "noopener noreferrer";
@@ -233,7 +262,7 @@ async function chargerFormations() {
             boutonInscription.disabled = !isOpen;
             boutonInscription.textContent = formationsInscrites.has(idFormation)
                 ? "Poursuivre la formation"
-                : "S'inscrire à la formation";
+                : "S'inscrire gratuitement";
             boutonInscription.addEventListener("click", async () => {
                 boutonInscription.disabled = true;
                 try {
@@ -241,6 +270,9 @@ async function chargerFormations() {
                     if (!utilisateur) {
                         window.location.href = `login.html?formation=${encodeURIComponent(idFormation)}`;
                         return;
+                    }
+                    if (!utilisateurActif || utilisateurRole !== "student") {
+                        throw new Error("Un compte étudiant actif est nécessaire pour accéder gratuitement à cette formation.");
                     }
                     if (!formationsInscrites.has(idFormation)) {
                         const { error: inscriptionError } = await window.supabaseClient

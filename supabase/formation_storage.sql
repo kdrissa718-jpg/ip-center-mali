@@ -1,13 +1,12 @@
 -- Run after dashboard-data.sql. Allows active administrators to upload
 -- formation images, videos and PDFs to the formation-files bucket.
+-- Apply private_storage_access.sql after the access-control SQL files to allow
+-- authenticated students and staff to read authorized resources.
 insert into storage.buckets (id, name, public)
-values ('formation-files', 'formation-files', true)
-on conflict (id) do update set public = excluded.public;
+values ('formation-files', 'formation-files', false)
+on conflict (id) do update set public = false;
 
 drop policy if exists "Public can read formation files" on storage.objects;
-create policy "Public can read formation files"
-    on storage.objects for select to public
-    using (bucket_id = 'formation-files');
 
 drop policy if exists "Admins upload formation files" on storage.objects;
 create policy "Admins upload formation files"

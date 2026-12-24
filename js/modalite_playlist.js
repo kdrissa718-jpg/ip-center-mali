@@ -10,7 +10,7 @@
     function safeUrl(value) {
         try {
             const url = new URL(String(value || ""));
-            return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+            return url.protocol === "https:" ? url.href : "";
         } catch {
             return "";
         }
@@ -103,7 +103,7 @@
         playVideo(url, link.getAttribute("aria-label") || label || "Vidéo de formation");
     });
 
-    async function load(formations, client = window.supabaseClient) {
+    async function load(formations, client = window.supabaseClient, options = {}) {
         const items = await Promise.all((formations || []).map(async (formation) => {
             if (!client) {
                 return [String(formation.id), { is_open: formation.is_open !== false, courses: [], lessons: [] }];
@@ -115,7 +115,39 @@
                 console.warn("Playlist non disponible pour une formation :", error.message);
                 return [String(formation.id), { is_open: true, courses: [], lessons: [] }];
             }
-            return [String(formation.id), data || { courses: [], lessons: [] }];
+            const playlist = data || { courses: [], lessons: [] };
+            const canShowClosedContent = options.showClosedContent === true;
+            const sign = (bucket, value) => window.ipCenterStorage.signedUrl(bucket, value);
+            const [formationVideoUrl, formationPdfUrl, courses, lessons] = await Promise.all([
+                canShowClosedContent || playlist.is_open !== false
+                    ? sign("formation-files", formation.video_url)
+                    : formation.video_url,
+                canShowClosedContent || playlist.is_open !== false
+                    ? sign("formation-files", formation.pdf_url)
+                    : formation.pdf_url,
+                Promise.all((playlist.courses || []).map(async (course) => ({
+                    ...course,
+                    video_url: canShowClosedContent || course.is_open !== false
+                        ? await sign("course-files", course.video_url)
+                        : course.video_url,
+                    pdf_url: canShowClosedContent || course.is_open !== false
+                        ? await sign("course-files", course.pdf_url)
+                        : course.pdf_url
+                }))),
+                Promise.all((playlist.lessons || []).map(async (lesson) => ({
+                    ...lesson,
+                    video_url: canShowClosedContent || playlist.is_open !== false
+                        ? await sign("formation-files", lesson.video_url)
+                        : lesson.video_url
+                })))
+            ]);
+            return [String(formation.id), {
+                ...playlist,
+                formation_video_url: formationVideoUrl,
+                formation_pdf_url: formationPdfUrl,
+                courses,
+                lessons
+            }];
         }));
         return new Map(items);
     }
@@ -128,7 +160,11 @@
         const disabled = formation.is_open === false || playlist.is_open === false;
         const rows = [];
 
-        const formationVideo = safeUrl(formation.youtube_url || formation.video_url);
+        const formationVideo = safeUrl(
+            formation.youtube_url ||
+            playlist.formation_video_url ||
+            formation.video_url
+        );
         if (formationVideo && (!disabled || options.showClosedContent)) {
             rows.push(`<li class="playlist-item playlist-video"><span class="playlist-kind">Vidéo de la formation</span><a href="${escape(formationVideo)}" target="_blank" rel="noopener noreferrer">${escape(formation.youtube_url ? "Vidéo" : "Lire la vidéo")}</a></li>`);
         }

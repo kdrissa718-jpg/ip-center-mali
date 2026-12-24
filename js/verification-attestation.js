@@ -1,13 +1,11 @@
-"use strict";
+﻿"use strict";
 
 document.getElementById("certificateVerifyForm")
     .addEventListener("submit", async (event) => {
         event.preventDefault();
-
-        const form = event.currentTarget;
         const number = document.getElementById("certificateVerifyNumber").value.trim();
         const result = document.getElementById("certificateVerifyResult");
-        const button = form.querySelector("button[type='submit']");
+        const button = document.querySelector("#certificateVerifyForm button[type='submit']");
 
         button.disabled = true;
         showVerificationMessage(result, "Vérification en cours...");
@@ -78,6 +76,12 @@ document.getElementById("certificateVerifyForm")
         }
     });
 
+const certificateNumberFromUrl = new URLSearchParams(window.location.search).get("numero");
+if (certificateNumberFromUrl) {
+    document.getElementById("certificateVerifyNumber").value = certificateNumberFromUrl;
+    document.getElementById("certificateVerifyForm").requestSubmit();
+}
+
 function showVerificationMessage(result, headingText, detailText, state = "") {
     result.hidden = false;
     result.className = `verify-result${state ? ` ${state}` : ""}`;
@@ -93,3 +97,6 @@ function showVerificationMessage(result, headingText, detailText, state = "") {
         result.appendChild(detail);
     }
 }
+
+
+

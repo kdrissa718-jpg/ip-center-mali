@@ -78,7 +78,14 @@ button {
 
 .admin-nav {
     display: grid;
+    flex: 1 1 auto;
+    min-height: 0;
+    align-content: start;
     gap: 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: rgba(255, 255, 255, .45) transparent;
+    scrollbar-width: thin;
 }
 
 .nav-item,
@@ -706,7 +713,10 @@ th {
     }
 
     .admin-nav {
+        flex: initial;
+        min-height: initial;
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        overflow: visible;
     }
 
     .stats-grid,
